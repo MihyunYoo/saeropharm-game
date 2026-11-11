@@ -1,0 +1,11 @@
+.superpowers/
+build/
+.gradle/
+frontend/node_modules/
+frontend/dist/
+src/main/resources/static/play/
+src/main/resources/static/sdk.js
+media/
+*.log
+.idea/
+.DS_Store

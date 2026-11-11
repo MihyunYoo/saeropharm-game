@@ -1,0 +1,77 @@
+<h2>게임 입구를 사이트 어디에 둘까요?</h2>
+<p class="subtitle">약사님이 영업 중 틈틈이 들어와 주문하는 흐름을 막지 않으면서, 눈에는 띄어야 해요. 마음에 드는 것을 클릭하세요(여러 개 선택 가능). 캐릭터 자리의 동그라미는 지금 파비콘 아이콘을 임시로 쓰는 자리예요.</p>
+
+<style>
+  .pc { border:1px solid #ccc; border-radius:6px; background:#fff; color:#333; font-size:12px; position:relative; height:260px; overflow:hidden; }
+  .pc .bar { background:#1f6f5c; color:#fff; padding:6px 10px; display:flex; gap:14px; align-items:center; }
+  .pc .bar b { margin-right:auto; }
+  .pc .body { padding:10px; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .pc .prod { background:#eef2f1; height:58px; border-radius:4px; display:flex; align-items:flex-end; padding:4px; font-size:10px; color:#777; }
+  .pc .hero { grid-column:1/-1; background:#dfe9e6; height:60px; border-radius:4px; display:flex; align-items:center; justify-content:center; color:#555; }
+  .char { width:44px; height:44px; border-radius:50%; background:#ffcf4a; border:3px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; font-weight:bold; color:#1f6f5c; }
+  .badge { position:absolute; top:-4px; right:-4px; background:#e5484d; color:#fff; border-radius:10px; font-size:10px; padding:1px 5px; }
+  .hl { outline:3px dashed #e5484d; outline-offset:2px; }
+  .menu-new { background:#ffcf4a; color:#1f6f5c; padding:1px 6px; border-radius:8px; font-weight:bold; }
+</style>
+
+<div class="cards" data-multiselect>
+  <div class="card" data-choice="floating" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="pc">
+        <div class="bar"><b>새로팜</b><span>전문의약품</span><span>일반의약품</span><span>건기식</span><span>장바구니</span></div>
+        <div class="body">
+          <div class="hero">메인 배너</div>
+          <div class="prod">상품</div><div class="prod">상품</div><div class="prod">상품</div><div class="prod">상품</div>
+        </div>
+        <div style="position:absolute;right:14px;bottom:14px;" class="hl"><div class="char" style="position:relative">새<span class="badge">3</span></div></div>
+        <div style="position:absolute;right:66px;bottom:24px;background:#333;color:#fff;font-size:10px;padding:3px 7px;border-radius:8px;">오늘 뽑기 3번 남았어요!</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. 떠 있는 캐릭터 버튼</h3>
+      <p>모든 페이지 오른쪽 아래에 캐릭터가 떠 있고, 남은 횟수를 숫자로 보여 줘요. 누르면 지금 보던 페이지 위에 게임 창이 열려서 주문하던 흐름이 끊기지 않아요. <b>(제 추천)</b></p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="main-section" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="pc">
+        <div class="bar"><b>새로팜</b><span>전문의약품</span><span>일반의약품</span><span>건기식</span><span>장바구니</span></div>
+        <div class="body">
+          <div class="hero hl" style="background:#fff4d1;justify-content:space-between;padding:0 14px;">
+            <span style="display:flex;align-items:center;gap:8px;"><span class="char" style="width:34px;height:34px;">새</span><b>오늘의 뽑기</b> · 도감 12/40</span>
+            <span style="background:#1f6f5c;color:#fff;padding:4px 10px;border-radius:12px;">뽑으러 가기</span>
+          </div>
+          <div class="prod">상품</div><div class="prod">상품</div><div class="prod">상품</div><div class="prod">상품</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. 메인 화면 띠 배너</h3>
+      <p>메인 첫 화면에 오늘의 뽑기 영역을 둬요. 사이트에 들어오자마자 보이지만, 메인을 거치지 않고 바로 주문하는 분들은 놓칠 수 있어요.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="gnb-page" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="pc">
+        <div class="bar"><b>새로팜</b><span>전문의약품</span><span>일반의약품</span><span>건기식</span><span class="menu-new hl">뽑기 NEW</span><span>장바구니</span></div>
+        <div style="padding:10px;display:grid;grid-template-columns:2fr 1fr;gap:8px;">
+          <div style="background:#fff4d1;height:190px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;">
+            <div class="char">새</div><b>인형뽑기 게임 화면</b><span style="color:#888">전용 페이지</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="background:#eef2f1;flex:1;border-radius:4px;padding:6px;">내 도감</div>
+            <div style="background:#eef2f1;flex:1;border-radius:4px;padding:6px;">이번 주 랭킹</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. 상단 메뉴의 전용 페이지</h3>
+      <p>상단 메뉴에 "뽑기" 메뉴를 두고, 게임, 도감, 랭킹을 한 페이지에 모아요. 게임을 제대로 즐기기 좋지만, 일부러 찾아 들어가야 해요.</p>
+    </div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:16px">제 생각: <b>A로 언제든 바로 뽑고</b>, 도감과 랭킹처럼 오래 볼 것은 <b>C의 전용 페이지</b>에 모으는 조합이 가장 자연스러워요. 모바일에서도 같은 구조로 가고, 캐릭터 버튼만 조금 작게 해요.</p>
