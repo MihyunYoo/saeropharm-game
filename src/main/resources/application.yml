@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: saeropharm-game
+  datasource:
+    url: ${DB_URL:}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+game:
+  jwt:
+    secret: ${GAME_JWT_SECRET:}
+  media:
+    dir: ${GAME_MEDIA_DIR:./media}
+  public-base-url: ${GAME_PUBLIC_BASE_URL:http://localhost:8080}

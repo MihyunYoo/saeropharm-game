@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:gametest;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  flyway:
+    locations: classpath:db/migration
+
+game:
+  jwt:
+    secret: test-secret-0123456789abcdef0123456789abcdef
+  media:
+    dir: ${java.io.tmpdir}/saero-game-test-media
