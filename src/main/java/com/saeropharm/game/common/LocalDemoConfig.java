@@ -1,8 +1,14 @@
 package com.saeropharm.game.common;
 
+import com.saeropharm.game.chance.ChanceService;
 import com.saeropharm.game.member.MemberService;
+import com.saeropharm.game.settings.SettingsService;
 import com.saeropharm.game.token.TokenService;
+import java.sql.Date;
+import java.util.List;
 import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,6 +45,68 @@ public class LocalDemoConfig implements WebMvcConfigurer {
         Map<String, Object> launch(@RequestParam(defaultValue = "demo-pharmacy-1") String userKey) {
             members.upsert("saeropharm", userKey, "새로*약국", false);
             return Map.of("token", tokens.issueLaunch("saeropharm", userKey, "claw"));
+        }
+    }
+
+    /** 시연 조작판: 기회 충전, 빠른 진행 모드, 회원 기록 초기화. */
+    @RestController
+    @Profile("local")
+    static class DemoControlController {
+        private static final String SITE = "saeropharm";
+        private static final List<String> MEMBER_TABLES = List.of(
+                "member_cell", "pity_counter", "daily_chance", "draw_log", "reward_event", "site_event",
+                "ranking_score");
+
+        private final JdbcTemplate jdbc;
+        private final ChanceService chances;
+        private final SettingsService settings;
+        private final MemberService members;
+
+        DemoControlController(JdbcTemplate jdbc, ChanceService chances, SettingsService settings,
+                              MemberService members) {
+            this.jdbc = jdbc;
+            this.chances = chances;
+            this.settings = settings;
+            this.members = members;
+        }
+
+        private long memberId(String userKey) {
+            return members.upsert(SITE, userKey, "새로*약국", false).id();
+        }
+
+        /** 오늘 기회를 amount만큼 더한다(사유 DEMO 한 줄에 누적). */
+        @PostMapping("/demo/chances")
+        @Transactional
+        Map<String, Object> addChances(@RequestParam(defaultValue = "demo-pharmacy-1") String userKey,
+                                       @RequestParam(defaultValue = "10") int amount) {
+            long id = memberId(userKey);
+            Date day = Date.valueOf(chances.today());
+            int updated = jdbc.update("UPDATE daily_chance SET amount = amount + ? "
+                    + "WHERE member_id = ? AND play_date = ? AND reason = 'DEMO'", amount, id, day);
+            if (updated == 0) {
+                jdbc.update("INSERT INTO daily_chance (member_id, play_date, reason, amount) VALUES (?, ?, 'DEMO', ?)",
+                        id, day, amount);
+            }
+            return Map.of("remaining", chances.remaining(id));
+        }
+
+        /** 빠른 모드: 뽑을 때마다 새 칸이 채워져 몇 번 만에 빙고·판 완성을 볼 수 있다. */
+        @PostMapping("/demo/fast")
+        Map<String, Object> fast(@RequestParam boolean on) {
+            settings.update(SITE, "pacing.newCellProbStart", on ? "1.0" : "0.30", "demo");
+            settings.update(SITE, "pacing.newCellProbEnd", on ? "1.0" : "0.05", "demo");
+            return Map.of("fast", on);
+        }
+
+        /** 이 회원의 게임 기록을 모두 지운다(출석 기회는 다음 게임 실행 때 다시 생긴다). */
+        @PostMapping("/demo/reset")
+        @Transactional
+        Map<String, Object> reset(@RequestParam(defaultValue = "demo-pharmacy-1") String userKey) {
+            long id = memberId(userKey);
+            for (String table : MEMBER_TABLES) {
+                jdbc.update("DELETE FROM " + table + " WHERE member_id = ?", id);
+            }
+            return Map.of("reset", true);
         }
     }
 }
