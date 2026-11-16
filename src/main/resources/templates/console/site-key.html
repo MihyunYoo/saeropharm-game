@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{console/fragments :: head('API 키 발급')}"></head>
+<body>
+<div class="layout">
+    <nav th:replace="~{console/fragments :: nav(${siteId})}"></nav>
+    <main>
+        <h2>API 키가 발급되었습니다</h2>
+        <div class="card">
+            <p><b th:text="${siteId}"></b> 사이트의 서버 전용 API 키입니다.</p>
+            <div class="key" th:text="${apiKey}">sk_...</div>
+            <p class="warn">이 화면을 벗어나면 키를 다시 볼 수 없어요. 지금 사이트 서버 설정에 안전하게 저장하세요. 화면(브라우저) 코드에는 절대 넣지 마세요.</p>
+            <a class="btn" th:href="@{/console/sites}">확인</a>
+        </div>
+    </main>
+</div>
+</body>
+</html>

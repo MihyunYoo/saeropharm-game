@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{console/fragments :: head('로그인')}"></head>
+<body>
+<main style="max-width:380px;margin:80px auto">
+    <div class="card">
+        <h2>게임 콘솔 로그인</h2>
+        <div class="error" th:if="${param.error}">아이디 또는 비밀번호가 올바르지 않습니다.</div>
+        <div class="ok" th:if="${param.logout}">로그아웃했습니다.</div>
+        <form th:action="@{/console/login}" method="post">
+            <p><label>아이디<br><input type="text" name="username" autocomplete="username" required></label></p>
+            <p><label>비밀번호<br><input type="password" name="password" autocomplete="current-password" required></label></p>
+            <button type="submit">로그인</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

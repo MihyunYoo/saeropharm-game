@@ -43,6 +43,10 @@ public class SettingsService {
         this.mapper = mapper;
     }
 
+    public java.util.List<Map<String, Object>> recentAudit(String siteId, int limit) {
+        return mapper.recentAudit(siteId, limit);
+    }
+
     public Map<String, String> raw(String siteId) {
         Map<String, String> values = new LinkedHashMap<>(DEFAULTS);
         for (Map<String, Object> row : mapper.findAll(siteId)) {
@@ -71,11 +75,15 @@ public class SettingsService {
                 Double.parseDouble(v.get("pacing.newCellProbEnd")));
     }
 
+    public static boolean isValid(String key, String value) {
+        Predicate<String> validator = VALIDATORS.get(key);
+        return validator != null && value != null && validator.test(value.trim());
+    }
+
     @Transactional
     public void update(String siteId, String key, String value, String changedBy) {
-        Predicate<String> validator = VALIDATORS.get(key);
         String trimmed = value == null ? "" : value.trim();
-        if (validator == null || !validator.test(trimmed)) {
+        if (!isValid(key, trimmed)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SETTING_INVALID", "설정 값이 올바르지 않습니다: " + key);
         }
         String old = mapper.findValue(siteId, key);

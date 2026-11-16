@@ -1,5 +1,6 @@
 package com.saeropharm.game.common;
 
+import com.saeropharm.game.console.AdminUserDetailsService;
 import com.saeropharm.game.play.PlayAuthFilter;
 import com.saeropharm.game.site.SiteAuthFilter;
 import com.saeropharm.game.token.TokenService;
@@ -9,6 +10,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
@@ -37,6 +40,26 @@ public class SecurityConfig {
                 .addFilterBefore(new PlayAuthFilter(tokens), AuthorizationFilter.class)
                 .authorizeHttpRequests(a -> a.anyRequest().permitAll());
         return http.build();
+    }
+
+    /** 운영자 콘솔: 폼 로그인, 세션, CSRF. */
+    @Bean
+    @Order(3)
+    SecurityFilterChain consoleChain(HttpSecurity http, AdminUserDetailsService users) throws Exception {
+        http.securityMatcher("/console/**")
+                .userDetailsService(users)
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers("/console/login", "/console/assets/**").permitAll()
+                        .anyRequest().authenticated())
+                .formLogin(f -> f.loginPage("/console/login").loginProcessingUrl("/console/login")
+                        .defaultSuccessUrl("/console/sites", true).failureUrl("/console/login?error").permitAll())
+                .logout(l -> l.logoutUrl("/console/logout").logoutSuccessUrl("/console/login?logout"));
+        return http.build();
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 
     /** 공개 정적 리소스 등 나머지. */

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 게임 콘솔'">게임 콘솔</title>
+    <style>
+        :root { --ink:#17302A; --green:#1F6F5C; --bg:#F7F5EF; --card:#FFFDF8; --line:#D9E2DE; --muted:#5B6B66; --warn:#9A5410; --accent:#F07A3A; }
+        * { box-sizing: border-box; }
+        body { margin:0; font-family: -apple-system, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif; background:var(--bg); color:var(--ink); }
+        .layout { display:flex; min-height:100vh; }
+        nav { width:220px; background:var(--ink); color:#CFE3DC; padding:24px 16px; }
+        nav h1 { font-size:18px; color:#FFCF4A; margin:0 0 20px; }
+        nav a { display:block; color:#CFE3DC; text-decoration:none; padding:8px 10px; border-radius:8px; font-size:14px; }
+        nav a:hover { background:#2A4A42; color:#fff; }
+        nav .site { margin-top:16px; font-size:12px; color:#8FB3A8; padding:0 10px; }
+        main { flex:1; padding:32px; max-width:1100px; }
+        h2 { margin:0 0 20px; font-size:24px; }
+        .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:20px; }
+        table { width:100%; border-collapse:collapse; font-size:14px; }
+        th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+        th { color:var(--muted); font-weight:600; }
+        input[type=text], input[type=number], input[type=password], input[type=datetime-local], select, textarea { padding:7px 9px; border:1px solid var(--line); border-radius:8px; font-size:14px; width:100%; background:#fff; }
+        textarea { min-height:60px; }
+        button, .btn { background:var(--green); color:#fff; border:0; border-radius:8px; padding:8px 14px; font-size:14px; cursor:pointer; text-decoration:none; display:inline-block; }
+        .btn-ghost { background:#fff; color:var(--green); border:1px solid var(--green); }
+        .error { background:#FBE3D3; color:var(--warn); padding:10px 14px; border-radius:8px; margin-bottom:16px; }
+        .ok { background:#E3F1EA; color:var(--green); padding:10px 14px; border-radius:8px; margin-bottom:16px; }
+        .warn { color:var(--warn); font-size:13px; }
+        .key { font-family: ui-monospace, Menlo, monospace; background:#17302A; color:#FFCF4A; padding:12px; border-radius:8px; word-break:break-all; }
+        .muted { color:var(--muted); font-size:13px; }
+        .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+        .swatch { display:inline-block; width:18px; height:18px; border-radius:50%; vertical-align:middle; border:1px solid var(--line); }
+        img.thumb { width:48px; height:48px; object-fit:contain; background:#EEF2F1; border-radius:8px; }
+    </style>
+</head>
+<body>
+<nav th:fragment="nav(siteId)">
+    <h1>게임 콘솔</h1>
+    <a th:href="@{/console/sites}">사이트·API 키</a>
+    <th:block th:if="${siteId != null}">
+        <div class="site" th:text="${siteId}">site</div>
+        <a th:href="@{/console/sites/{id}/settings(id=${siteId})}">운영 설정·밸런스</a>
+        <a th:href="@{/console/sites/{id}/boards(id=${siteId})}">도감판·이미지</a>
+        <a th:href="@{/console/sites/{id}/rewards(id=${siteId})}">리워드 규칙</a>
+        <a th:href="@{/console/sites/{id}/reward-events(id=${siteId})}">리워드 이벤트</a>
+        <a th:href="@{/console/sites/{id}/ads(id=${siteId})}">광고 소재</a>
+    </th:block>
+    <form th:action="@{/console/logout}" method="post" style="margin-top:24px">
+        <button class="btn-ghost" type="submit">로그아웃</button>
+    </form>
+</nav>
+</body>
+</html>

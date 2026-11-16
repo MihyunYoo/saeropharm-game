@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{console/fragments :: head('운영 설정')}"></head>
+<body>
+<div class="layout">
+    <nav th:replace="~{console/fragments :: nav(${site.id()})}"></nav>
+    <main>
+        <h2 th:text="${site.name()} + ' · 운영 설정'">운영 설정</h2>
+        <div class="ok" th:if="${param.saved}">저장했습니다.</div>
+        <div class="error" th:each="e : ${errors}" th:text="${e}"></div>
+        <form class="card" th:action="@{/console/sites/{id}/settings(id=${site.id()})}" method="post">
+            <table>
+                <tr><th>설정</th><th>키</th><th style="width:180px">값</th></tr>
+                <tr th:each="entry : ${labels}">
+                    <td th:text="${entry.value}"></td>
+                    <td class="muted" th:text="${entry.key}"></td>
+                    <td th:with="v=${values.get(entry.key)}">
+                        <select th:if="${v == 'true' or v == 'false'}" th:name="${entry.key}">
+                            <option value="true" th:selected="${v == 'true'}">켜짐</option>
+                            <option value="false" th:selected="${v == 'false'}">꺼짐</option>
+                        </select>
+                        <input th:unless="${v == 'true' or v == 'false'}" type="text" th:name="${entry.key}" th:value="${v}">
+                    </td>
+                </tr>
+            </table>
+            <p><button type="submit">저장</button></p>
+        </form>
+
+        <div class="card">
+            <h3 style="margin-top:0">밸런스 시뮬레이터</h3>
+            <p class="muted">현재 저장된 설정으로, 매일 2번 뽑는 사용자 2,000명을 60일 동안 가정한 결과입니다.</p>
+            <a class="btn btn-ghost" th:href="@{/console/sites/{id}/settings(id=${site.id()},simulate=true)}">시뮬레이션 실행</a>
+            <p th:if="${simulation}">
+                첫 빙고까지 중앙값 <b th:text="${#numbers.formatDecimal(simulation.medianDaysToFirstBingo(), 1, 1)}"></b>일 ·
+                판 완성까지 중앙값 <b th:text="${#numbers.formatDecimal(simulation.medianDaysToComplete(), 1, 1)}"></b>일
+                <span class="muted">(목표: 약 7일 · 약 21일)</span>
+            </p>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-top:0">변경 이력 (최근 20건)</h3>
+            <table>
+                <tr><th>시각</th><th>설정</th><th>이전</th><th>변경</th><th>변경자</th></tr>
+                <tr th:each="a : ${audit}">
+                    <td th:text="${a.get('changedAt')}"></td>
+                    <td th:text="${a.get('settingKey')}"></td>
+                    <td th:text="${a.get('oldValue')}"></td>
+                    <td th:text="${a.get('newValue')}"></td>
+                    <td th:text="${a.get('changedBy')}"></td>
+                </tr>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>
