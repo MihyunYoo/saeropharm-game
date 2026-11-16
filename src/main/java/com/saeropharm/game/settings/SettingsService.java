@@ -1,0 +1,113 @@
+package com.saeropharm.game.settings;
+
+import com.saeropharm.game.common.ApiException;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Predicate;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 사이트별 운영 설정. 알려진 키만 허용하고 변경 이력을 남긴다. */
+@Service
+public class SettingsService {
+
+    /** 키 → 기본값. 순서는 콘솔 화면 표시 순서. */
+    public static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
+    private static final Map<String, Predicate<String>> VALIDATORS = new HashMap<>();
+
+    static {
+        def("site.open", "false", SettingsService::isBool);
+        def("chance.attendance", "1", v -> isIntIn(v, 0, 10));
+        def("chance.browse", "1", v -> isIntIn(v, 0, 10));
+        def("chance.order", "1", v -> isIntIn(v, 0, 10));
+        def("event.orderCompleted.enabled", "false", SettingsService::isBool);
+        def("weight.common", "75", v -> isIntIn(v, 0, 1000));
+        def("weight.rare", "22", v -> isIntIn(v, 0, 1000));
+        def("weight.legend", "3", v -> isIntIn(v, 0, 1000));
+        def("pity.newCellAfterDuplicates", "3", v -> isIntIn(v, 1, 100));
+        def("pity.rareWithin", "10", v -> isIntIn(v, 1, 1000));
+        def("pacing.newCellProbStart", "0.60", v -> isProb(v));
+        def("pacing.newCellProbEnd", "0.30", v -> isProb(v));
+    }
+
+    private static void def(String key, String value, Predicate<String> validator) {
+        DEFAULTS.put(key, value);
+        VALIDATORS.put(key, validator);
+    }
+
+    private final SettingsMapper mapper;
+
+    public SettingsService(SettingsMapper mapper) {
+        this.mapper = mapper;
+    }
+
+    public Map<String, String> raw(String siteId) {
+        Map<String, String> values = new LinkedHashMap<>(DEFAULTS);
+        for (Map<String, Object> row : mapper.findAll(siteId)) {
+            String key = String.valueOf(row.get("k"));
+            if (DEFAULTS.containsKey(key)) {
+                values.put(key, String.valueOf(row.get("v")));
+            }
+        }
+        return values;
+    }
+
+    public SiteSettings get(String siteId) {
+        Map<String, String> v = raw(siteId);
+        return new SiteSettings(
+                Integer.parseInt(v.get("chance.attendance")),
+                Integer.parseInt(v.get("chance.browse")),
+                Integer.parseInt(v.get("chance.order")),
+                Boolean.parseBoolean(v.get("event.orderCompleted.enabled")),
+                Boolean.parseBoolean(v.get("site.open")),
+                Integer.parseInt(v.get("weight.common")),
+                Integer.parseInt(v.get("weight.rare")),
+                Integer.parseInt(v.get("weight.legend")),
+                Integer.parseInt(v.get("pity.newCellAfterDuplicates")),
+                Integer.parseInt(v.get("pity.rareWithin")),
+                Double.parseDouble(v.get("pacing.newCellProbStart")),
+                Double.parseDouble(v.get("pacing.newCellProbEnd")));
+    }
+
+    @Transactional
+    public void update(String siteId, String key, String value, String changedBy) {
+        Predicate<String> validator = VALIDATORS.get(key);
+        String trimmed = value == null ? "" : value.trim();
+        if (validator == null || !validator.test(trimmed)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "SETTING_INVALID", "설정 값이 올바르지 않습니다: " + key);
+        }
+        String old = mapper.findValue(siteId, key);
+        if (old == null) {
+            mapper.insert(siteId, key, trimmed);
+        } else if (old.equals(trimmed)) {
+            return;
+        } else {
+            mapper.update(siteId, key, trimmed);
+        }
+        mapper.insertAudit(siteId, key, old, trimmed, changedBy);
+    }
+
+    private static boolean isBool(String v) {
+        return "true".equals(v) || "false".equals(v);
+    }
+
+    private static boolean isIntIn(String v, int min, int max) {
+        try {
+            int n = Integer.parseInt(v);
+            return n >= min && n <= max;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static boolean isProb(String v) {
+        try {
+            double d = Double.parseDouble(v);
+            return d >= 0.0 && d <= 1.0;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+}

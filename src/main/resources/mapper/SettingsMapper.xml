@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.saeropharm.game.settings.SettingsMapper">
+
+    <select id="findAll" resultType="map">
+        SELECT setting_key AS "k", setting_value AS "v" FROM site_setting WHERE site_id = #{siteId}
+    </select>
+
+    <select id="findValue" resultType="string">
+        SELECT setting_value FROM site_setting WHERE site_id = #{siteId} AND setting_key = #{key}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES (#{siteId}, #{key}, #{value})
+    </insert>
+
+    <update id="update">
+        UPDATE site_setting SET setting_value = #{value} WHERE site_id = #{siteId} AND setting_key = #{key}
+    </update>
+
+    <insert id="insertAudit">
+        INSERT INTO setting_audit (site_id, setting_key, old_value, new_value, changed_by)
+        VALUES (#{siteId}, #{key}, #{oldValue}, #{newValue}, #{changedBy})
+    </insert>
+
+    <select id="recentAudit" resultType="map">
+        SELECT setting_key AS "settingKey", old_value AS "oldValue", new_value AS "newValue",
+               changed_by AS "changedBy", changed_at AS "changedAt"
+        FROM setting_audit WHERE site_id = #{siteId} ORDER BY id DESC LIMIT #{limit}
+    </select>
+</mapper>
