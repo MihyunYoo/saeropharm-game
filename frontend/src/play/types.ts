@@ -1,0 +1,87 @@
+export interface BoardSummary {
+  id: number;
+  code: string;
+  name: string;
+  owned: number;
+  bingoLines: number[];
+}
+
+export interface Me {
+  displayName: string;
+  remaining: number;
+  open: boolean;
+  activeBoardId: number | null;
+  boards: BoardSummary[];
+  guide: { rates: { common: number; rare: number; legend: number }; noCarryOver: boolean };
+}
+
+export interface BoardCellView {
+  position: number;
+  name: string;
+  rarity: string;
+  imageUrl: string | null;
+  tint: string | null;
+  owned: boolean;
+  count: number;
+  info?: { title: string | null; body: string | null };
+}
+
+export interface BoardView {
+  id: number;
+  code: string;
+  name: string;
+  cells: BoardCellView[];
+  bingoLines: number[];
+  completed: boolean;
+}
+
+export interface AdCard {
+  id: number;
+  title: string;
+  subtitle: string | null;
+  imageUrl: string;
+  linkUrl: string;
+}
+
+export interface Reward {
+  id: number;
+  code: string;
+  label: string;
+  status: 'PENDING' | 'PAID' | 'REJECTED' | string;
+}
+
+export interface DrawResult {
+  drawId: number;
+  boardId: number;
+  cell: { position: number; name: string; rarity: string; imageUrl: string | null; tint: string | null };
+  isNew: boolean;
+  ownedCount: number;
+  newBingoLines: number[];
+  boardCompleted: boolean;
+  remaining: number;
+  adCard: AdCard | null;
+  rewards: Reward[];
+}
+
+export interface RankingRow {
+  rank: number;
+  displayName: string;
+  score: number;
+}
+
+export interface Rankings {
+  items: RankingRow[];
+  me: RankingRow | null;
+}
+
+export type ParentMessage =
+  | { source: 'saero-game'; type: 'close' }
+  | { source: 'saero-game'; type: 'reward'; code: string; label: string }
+  | { source: 'saero-game'; type: 'navigate'; url: string };
+
+/** 3×3 빙고 줄(서버 Bingo.LINES와 같은 순서). */
+export const BINGO_LINES: number[][] = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6],
+];
