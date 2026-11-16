@@ -38,6 +38,36 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// 프런트엔드(게임 화면·SDK)를 빌드해 정적 리소스로 함께 배포한다. -PskipFrontend 로 생략 가능.
+def frontendDir = file('frontend')
+def skipFrontend = project.hasProperty('skipFrontend')
+
+tasks.register('npmInstall', Exec) {
+    onlyIf { !skipFrontend }
+    workingDir frontendDir
+    commandLine 'npm', 'ci'
+    inputs.file('frontend/package-lock.json')
+    outputs.dir('frontend/node_modules')
+}
+
+tasks.register('npmBuild', Exec) {
+    onlyIf { !skipFrontend }
+    dependsOn 'npmInstall'
+    workingDir frontendDir
+    commandLine 'npm', 'run', 'build'
+    inputs.dir('frontend/src')
+    inputs.file('frontend/index.html')
+    inputs.file('frontend/package.json')
+    outputs.dir('frontend/dist')
+}
+
+tasks.named('processResources') {
+    dependsOn 'npmBuild'
+    from(frontendDir.toPath().resolve('dist').toFile()) {
+        into 'static'
+    }
+}
+
 tasks.named('test') {
     useJUnitPlatform()
     testLogging {
