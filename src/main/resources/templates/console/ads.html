@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{console/fragments :: head('광고 소재')}"></head>
+<body>
+<div class="layout">
+    <nav th:replace="~{console/fragments :: nav(${site.id()})}"></nav>
+    <main>
+        <h2 th:text="${site.name()} + ' · 광고 소재'">광고 소재</h2>
+        <div class="ok" th:if="${param.saved}">저장했습니다.</div>
+        <p><a class="btn" th:href="@{/console/sites/{id}/ads/new(id=${site.id()})}">새 소재</a></p>
+        <div class="card">
+            <table>
+                <tr><th></th><th>제목</th><th>구분</th><th>기간</th><th>우선</th><th>상태</th><th>노출</th><th>클릭</th><th></th></tr>
+                <tr th:each="a : ${ads}" th:with="t=${totals.get(a.id())}">
+                    <td><img class="thumb" th:src="${a.imageUrl()}" alt=""></td>
+                    <td>
+                        <span th:text="${a.title()}"></span><br><span class="muted" th:text="${a.subtitle()}"></span>
+                        <div class="warn" th:if="${a.category() == 'RX'}">전문의약품 노출은 법무 확인 후 사용하세요.</div>
+                    </td>
+                    <td th:text="${categories.get(a.category())}"></td>
+                    <td class="muted" th:text="${a.startAt()} + ' ~ ' + ${a.endAt()}"></td>
+                    <td th:text="${a.priority()}"></td>
+                    <td th:text="${a.active() ? '켜짐' : '꺼짐'}"></td>
+                    <td th:text="${t != null ? t.get('impressions') : 0}"></td>
+                    <td th:text="${t != null ? t.get('clicks') : 0}"></td>
+                    <td><a class="btn btn-ghost" th:href="@{/console/sites/{id}/ads/{a}(id=${site.id()},a=${a.id()})}">편집</a></td>
+                </tr>
+            </table>
+        </div>
+    </main>
+</div>
+</body>
+</html>

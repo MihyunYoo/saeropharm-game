@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{console/fragments :: head('광고 소재 편집')}"></head>
+<body>
+<div class="layout">
+    <nav th:replace="~{console/fragments :: nav(${site.id()})}"></nav>
+    <main>
+        <h2 th:text="${ad == null ? '새 광고 소재' : '광고 소재 편집'}">광고 소재</h2>
+        <div class="error" th:if="${error}" th:text="${error}"></div>
+        <form class="card" method="post" enctype="multipart/form-data"
+              th:action="${ad == null} ? @{/console/sites/{id}/ads(id=${site.id()})} : @{/console/sites/{id}/ads/{a}(id=${site.id()},a=${ad.id()})}">
+            <p class="muted">지면: 게임 결과 화면의 "오늘의 상품" 카드. 할인 정보 없이 상품 소개만 넣어 주세요.</p>
+            <div class="row">
+                <label style="flex:2">제목<input type="text" name="title" th:value="${ad?.title()}" required></label>
+                <label style="flex:2">부제<input type="text" name="subtitle" th:value="${ad?.subtitle()}"></label>
+                <label style="flex:1">구분
+                    <select name="category">
+                        <option th:each="c : ${categories}" th:value="${c.key}" th:text="${c.value}"
+                                th:selected="${ad != null and ad.category() == c.key}"></option>
+                    </select>
+                </label>
+            </div>
+            <p class="warn">전문의약품 노출은 법무 확인 후 사용하세요.</p>
+            <div class="row">
+                <label style="flex:3">이동 주소 (http/https)<input type="text" name="linkUrl" th:value="${ad?.linkUrl()}" required></label>
+                <label style="flex:2">이미지 업로드<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
+                <label style="flex:2">또는 이미지 주소<input type="text" name="imageUrl" th:value="${ad?.imageUrl()}"></label>
+            </div>
+            <div class="row" style="margin-top:8px">
+                <label style="flex:1">시작<input type="datetime-local" name="startAt" th:value="${startAt}" required></label>
+                <label style="flex:1">종료<input type="datetime-local" name="endAt" th:value="${endAt}" required></label>
+                <label style="width:120px">우선순위<input type="number" name="priority" th:value="${ad != null ? ad.priority() : 100}"></label>
+                <label>상태
+                    <select name="active">
+                        <option value="true" th:selected="${ad == null or ad.active()}">켜짐</option>
+                        <option value="false" th:selected="${ad != null and !ad.active()}">꺼짐</option>
+                    </select>
+                </label>
+            </div>
+            <p><button type="submit">저장</button></p>
+        </form>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{console/fragments :: head('리워드 이벤트')}"></head>
+<body>
+<div class="layout">
+    <nav th:replace="~{console/fragments :: nav(${site.id()})}"></nav>
+    <main>
+        <h2 th:text="${site.name()} + ' · 리워드 이벤트'">리워드 이벤트</h2>
+        <div class="card row">
+            <a class="btn btn-ghost" th:each="s : ${ {'ALL','PENDING','PAID','REJECTED'} }"
+               th:href="@{/console/sites/{id}/reward-events(id=${site.id()},status=${s})}"
+               th:text="${s == 'ALL' ? '전체' : (s == 'PENDING' ? '지급 대기' : (s == 'PAID' ? '지급 완료' : '미지급'))}"></a>
+        </div>
+        <div class="card">
+            <table>
+                <tr><th>ID</th><th>사용자 키</th><th>코드</th><th>문구</th><th>상태</th><th>사유</th><th>발생</th><th>회신</th></tr>
+                <tr th:each="e : ${events}">
+                    <td th:text="${e.id()}"></td>
+                    <td th:text="${e.userKey()}"></td>
+                    <td th:text="${e.rewardCode()}"></td>
+                    <td th:text="${e.label()}"></td>
+                    <td th:text="${e.status()}"></td>
+                    <td th:text="${e.reason()}"></td>
+                    <td th:text="${e.createdAt()}"></td>
+                    <td th:text="${e.ackedAt()}"></td>
+                </tr>
+            </table>
+            <p class="muted" th:if="${#lists.isEmpty(events)}">이벤트가 없습니다.</p>
+        </div>
+    </main>
+</div>
+</body>
+</html>

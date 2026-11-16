@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{console/fragments :: head('도감판 편집')}"></head>
+<body>
+<div class="layout">
+    <nav th:replace="~{console/fragments :: nav(${site.id()})}"></nav>
+    <main>
+        <h2 th:text="${board.name()} + ' (' + ${board.code()} + ')'">도감판</h2>
+        <div class="ok" th:if="${param.saved}">칸을 저장했습니다.</div>
+        <div class="error" th:if="${error}" th:text="${error}"></div>
+        <div class="card row">
+            <span>상태: <b th:text="${board.active() ? '켜짐' : '꺼짐'}"></b></span>
+            <form th:action="@{/console/sites/{id}/boards/{b}/active(id=${site.id()},b=${board.id()})}" method="post">
+                <input type="hidden" name="active" th:value="${!board.active()}">
+                <button type="submit" th:text="${board.active() ? '끄기' : '켜기'}">켜기</button>
+            </form>
+            <span class="muted">칸 위치: 0 1 2 / 3 4 5 / 6 7 8 (가운데 4번)</span>
+        </div>
+        <div class="card" th:each="c : ${cells}" th:with="cell=${c.get('cell')}">
+            <form th:action="@{/console/sites/{id}/boards/{b}/cells/{p}(id=${site.id()},b=${board.id()},p=${c.get('pos')})}"
+                  method="post" enctype="multipart/form-data">
+                <div class="row">
+                    <b th:text="${c.get('pos')} + '번 칸'">0번 칸</b>
+                    <img class="thumb" th:if="${cell != null and cell.imageUrl() != null}" th:src="${cell.imageUrl()}" alt="칸 이미지">
+                    <span class="swatch" th:if="${cell != null and cell.tint() != null}" th:style="'background:' + ${cell.tint()}"></span>
+                </div>
+                <div class="row" style="margin-top:8px">
+                    <label style="flex:2">이름<input type="text" name="name" th:value="${cell?.name()}" required></label>
+                    <label style="flex:1">등급
+                        <select name="rarity">
+                            <option th:each="r : ${rarities}" th:value="${r.name()}" th:text="${r.name()}"
+                                    th:selected="${cell != null and cell.rarity() == r}"></option>
+                        </select>
+                    </label>
+                    <label style="flex:1">색상(#RRGGBB)<input type="text" name="tint" th:value="${cell?.tint()}"></label>
+                    <label style="flex:2">이미지(png·jpg·webp, 2MB 이하)<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
+                </div>
+                <div class="row" style="margin-top:8px">
+                    <label style="flex:1">정보 카드 제목<input type="text" name="infoTitle" th:value="${cell?.infoTitle()}"></label>
+                    <label style="flex:2">정보 카드 본문 (특정 제품 판촉 없이 일반 건강·복약 정보)<textarea name="infoBody" th:text="${cell?.infoBody()}"></textarea></label>
+                </div>
+                <p><button type="submit">저장</button></p>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>

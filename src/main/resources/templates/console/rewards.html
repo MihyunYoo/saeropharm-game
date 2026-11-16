@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{console/fragments :: head('리워드 규칙')}"></head>
+<body>
+<div class="layout">
+    <nav th:replace="~{console/fragments :: nav(${site.id()})}"></nav>
+    <main>
+        <h2 th:text="${site.name()} + ' · 리워드 규칙'">리워드 규칙</h2>
+        <div class="ok" th:if="${param.saved}">저장했습니다.</div>
+        <p class="muted">플랫폼은 "무엇을 달성했는지"를 리워드 코드로 사이트에 알립니다. 실제 지급(마일리지·쿠폰 등)은 사이트가
+            리워드 API로 가져가서 처리합니다. 화면 문구는 게임 결과 화면에 그대로 보입니다.</p>
+        <div class="card" th:each="r : ${rows}">
+            <form th:action="@{/console/sites/{id}/rewards(id=${site.id()})}" method="post" class="row">
+                <input type="hidden" name="code" th:value="${r.get('code')}">
+                <div style="width:220px">
+                    <b th:text="${r.get('code')}"></b><br>
+                    <span class="muted" th:text="${r.get('description')}"></span>
+                </div>
+                <label style="flex:1">화면 문구<input type="text" name="label" th:value="${r.get('label')}" required></label>
+                <label>사용
+                    <select name="active">
+                        <option value="true" th:selected="${r.get('active')}">켜짐</option>
+                        <option value="false" th:selected="${!r.get('active')}">꺼짐</option>
+                    </select>
+                </label>
+                <button type="submit" style="margin-top:18px">저장</button>
+            </form>
+        </div>
+    </main>
+</div>
+</body>
+</html>
