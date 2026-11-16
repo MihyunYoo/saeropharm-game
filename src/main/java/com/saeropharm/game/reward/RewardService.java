@@ -42,6 +42,13 @@ public class RewardService {
         return created;
     }
 
+    /** 규칙이 켜져 있으면 리워드 이벤트 하나를 만든다(같은 sourceRef는 한 번만). */
+    public java.util.Optional<RewardDto> emitOne(String siteId, long memberId, String code, String sourceRef) {
+        List<RewardDto> out = new ArrayList<>();
+        emit(out, siteId, memberId, code, sourceRef);
+        return out.stream().findFirst();
+    }
+
     private void emit(List<RewardDto> out, String siteId, long memberId, String code, String sourceRef) {
         RewardRule rule = mapper.findActiveRule(siteId, code);
         if (rule == null) {

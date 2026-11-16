@@ -21,9 +21,15 @@ import org.springframework.stereotype.Service;
 public class RankingService {
 
     public static final String COLLECTION = "COLLECTION";
-    public static final Set<String> METRICS = Set.of(COLLECTION);
+    public static final String CATCH = "CATCH";
+    public static final String MERGE = "MERGE";
+    public static final Set<String> METRICS = Set.of(COLLECTION, CATCH, MERGE);
     public static final String ALL = "ALL";
+    /** 화면에서 쓰는 별칭: 지금 기준의 이번 달·이번 주 키로 바꾼다. */
+    public static final String THIS_MONTH = "MONTH";
+    public static final String THIS_WEEK = "WEEK";
     private static final Pattern MONTH = Pattern.compile("^\\d{4}-(0[1-9]|1[0-2])$");
+    private static final Pattern WEEK = Pattern.compile("^\\d{4}-W(0[1-9]|[1-4]\\d|5[0-3])$");
     private static final DateTimeFormatter MONTH_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM");
 
     private final RankingMapper mapper;
@@ -38,9 +44,28 @@ public class RankingService {
         return YearMonth.now(clock).format(MONTH_FORMAT);
     }
 
+    /** ISO 주(월요일 시작, 한국시간). 예: 2026-W47. */
+    public String currentWeekKey() {
+        java.time.LocalDate d = java.time.LocalDate.now(clock);
+        return String.format("%d-W%02d", d.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR),
+                d.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR));
+    }
+
+    public String resolve(String period) {
+        if (THIS_MONTH.equals(period)) {
+            return currentMonthKey();
+        }
+        if (THIS_WEEK.equals(period)) {
+            return currentWeekKey();
+        }
+        return period;
+    }
+
+    /** 전체·이번 달·이번 주 최고 기록을 함께 갱신한다. */
     public void record(String siteId, long memberId, String metric, int score) {
         recordFor(siteId, memberId, metric, ALL, score);
         recordFor(siteId, memberId, metric, currentMonthKey(), score);
+        recordFor(siteId, memberId, metric, currentWeekKey(), score);
     }
 
     private void recordFor(String siteId, long memberId, String metric, String periodKey, int score) {
@@ -56,7 +81,8 @@ public class RankingService {
         mapper.raise(siteId, metric, periodKey, memberId, score, clock.instant());
     }
 
-    public List<RankRow> top(String siteId, String metric, String periodKey, int limit) {
+    public List<RankRow> top(String siteId, String metric, String period, int limit) {
+        String periodKey = resolve(period);
         validate(metric, periodKey);
         List<RankRow> rows = new ArrayList<>();
         int rank = 1;
@@ -66,7 +92,8 @@ public class RankingService {
         return rows;
     }
 
-    public Optional<RankRow> myRank(String siteId, String metric, String periodKey, long memberId) {
+    public Optional<RankRow> myRank(String siteId, String metric, String period, long memberId) {
+        String periodKey = resolve(period);
         validate(metric, periodKey);
         RankingMapper.ScoreRow r = mapper.findRow(siteId, metric, periodKey, memberId);
         if (r == null || r.rankExcluded()) {
@@ -80,8 +107,10 @@ public class RankingService {
         if (!METRICS.contains(metric)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "지원하지 않는 랭킹 지표입니다.");
         }
-        if (!ALL.equals(periodKey) && (periodKey == null || !MONTH.matcher(periodKey).matches())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", "기간은 ALL 또는 yyyy-MM 형식입니다.");
+        if (!ALL.equals(periodKey) && (periodKey == null
+                || !(MONTH.matcher(periodKey).matches() || WEEK.matcher(periodKey).matches()))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION",
+                    "기간은 ALL, MONTH, WEEK, yyyy-MM, yyyy-Www 형식입니다.");
         }
     }
 }

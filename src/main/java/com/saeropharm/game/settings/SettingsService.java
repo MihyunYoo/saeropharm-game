@@ -30,6 +30,14 @@ public class SettingsService {
         def("pity.rareWithin", "10", v -> isIntIn(v, 1, 1000));
         def("pacing.newCellProbStart", "0.30", v -> isProb(v));
         def("pacing.newCellProbEnd", "0.05", v -> isProb(v));
+        def("chance.special", "1", v -> isIntIn(v, 0, 5));
+        def("game.catch.dailyPlays", "3", v -> isIntIn(v, 0, 20));
+        def("game.merge.dailyPlays", "3", v -> isIntIn(v, 0, 20));
+    }
+
+    /** 정수 설정 하나(SiteSettings에 없는 게임별 값). */
+    public int getInt(String siteId, String key) {
+        return Integer.parseInt(raw(siteId).get(key));
     }
 
     private static void def(String key, String value, Predicate<String> validator) {

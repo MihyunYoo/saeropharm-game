@@ -35,6 +35,9 @@ public class ConsoleSettingsController {
         LABELS.put("pity.rareWithin", "희귀 보장: 몇 번 안에");
         LABELS.put("pacing.newCellProbStart", "새 칸 확률: 시작 (0~1)");
         LABELS.put("pacing.newCellProbEnd", "새 칸 확률: 판이 거의 찼을 때 (0~1)");
+        LABELS.put("chance.special", "특별한 친구를 잡으면 주는 뽑기 기회 (하루 첫 번째만)");
+        LABELS.put("game.catch.dailyPlays", "친구 잡기 하루 판수");
+        LABELS.put("game.merge.dailyPlays", "알약 합치기 하루 판수");
     }
 
     private final SettingsService settings;

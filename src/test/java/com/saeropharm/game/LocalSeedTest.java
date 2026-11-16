@@ -21,7 +21,7 @@ class LocalSeedTest {
     void seed_createsSiteBoardsCellsRules() {
         assertThat(jdbc.queryForObject("select count(*) from board where site_id='saeropharm'", Integer.class)).isEqualTo(4);
         assertThat(jdbc.queryForObject("select count(*) from board_cell", Integer.class)).isEqualTo(36);
-        assertThat(jdbc.queryForObject("select count(*) from reward_rule where active=true", Integer.class)).isEqualTo(5);
+        assertThat(jdbc.queryForObject("select count(*) from reward_rule where active=true", Integer.class)).isEqualTo(8);
         assertThat(jdbc.queryForObject(
                 "select count(*) from board_cell where rarity='LEGEND' and pos=4", Integer.class)).isEqualTo(4);
     }

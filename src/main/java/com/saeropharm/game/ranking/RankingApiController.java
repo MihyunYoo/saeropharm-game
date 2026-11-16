@@ -29,7 +29,7 @@ public class RankingApiController {
                                             @RequestParam(defaultValue = "100") int limit) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("metric", metric);
-        body.put("period", period);
+        body.put("period", ranking.resolve(period));
         body.put("items", ranking.top(SiteContext.current().id(), metric, period, limit));
         return body;
     }
@@ -42,7 +42,7 @@ public class RankingApiController {
                 .map(r -> new PublicRow(r.rank(), r.displayName(), r.score())).toList();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("metric", metric);
-        body.put("period", period);
+        body.put("period", ranking.resolve(period));
         body.put("items", items);
         body.put("me", ranking.myRank(claims.siteId(), metric, period, claims.memberId())
                 .map(r -> new PublicRow(r.rank(), r.displayName(), r.score())).orElse(null));

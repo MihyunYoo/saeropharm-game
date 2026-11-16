@@ -14,6 +14,7 @@ public class ChanceService {
     public static final String ATTENDANCE = "ATTENDANCE";
     public static final String BROWSE = "BROWSE";
     public static final String ORDER = "ORDER";
+    public static final String SPECIAL = "SPECIAL";
 
     private final ChanceMapper mapper;
     private final SettingsService settings;
@@ -40,6 +41,7 @@ public class ChanceService {
             case ATTENDANCE -> s.attendanceChances();
             case BROWSE -> s.browseChances();
             case ORDER -> s.orderChances();
+            case SPECIAL -> settings.getInt(siteId, "chance.special");
             default -> throw new IllegalArgumentException("알 수 없는 기회 사유: " + reason);
         };
         if (amount <= 0) {

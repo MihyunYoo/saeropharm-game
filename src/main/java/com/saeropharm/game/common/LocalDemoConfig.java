@@ -55,15 +55,20 @@ public class LocalDemoConfig implements WebMvcConfigurer {
         private static final String SITE = "saeropharm";
         private static final List<String> MEMBER_TABLES = List.of(
                 "member_cell", "pity_counter", "daily_chance", "draw_log", "reward_event", "site_event",
-                "ranking_score");
+                "ranking_score", "game_play");
 
         private final JdbcTemplate jdbc;
         private final ChanceService chances;
         private final SettingsService settings;
         private final MemberService members;
+        private final org.springframework.beans.factory.ObjectProvider<
+                com.saeropharm.game.score.MonthlyRankingCloser> closerProvider;
 
         DemoControlController(JdbcTemplate jdbc, ChanceService chances, SettingsService settings,
-                              MemberService members) {
+                              MemberService members,
+                              org.springframework.beans.factory.ObjectProvider<
+                                      com.saeropharm.game.score.MonthlyRankingCloser> closerProvider) {
+            this.closerProvider = closerProvider;
             this.jdbc = jdbc;
             this.chances = chances;
             this.settings = settings;
@@ -96,6 +101,14 @@ public class LocalDemoConfig implements WebMvcConfigurer {
             settings.update(SITE, "pacing.newCellProbStart", on ? "1.0" : "0.30", "demo");
             settings.update(SITE, "pacing.newCellProbEnd", on ? "1.0" : "0.05", "demo");
             return Map.of("fast", on);
+        }
+
+        /** 이번 달 친구 잡기 랭킹을 바로 확정해 1~3위 리워드 이벤트를 만든다(원래는 매월 1일 자동). */
+        @PostMapping("/demo/close-month")
+        Map<String, Object> closeMonth() {
+            var closer = closerProvider.getObject();
+            String month = java.time.YearMonth.now(java.time.ZoneId.of("Asia/Seoul")).toString();
+            return Map.of("month", month, "created", closer.close(SITE, month));
         }
 
         /** 이 회원의 게임 기록을 모두 지운다(출석 기회는 다음 게임 실행 때 다시 생긴다). */
