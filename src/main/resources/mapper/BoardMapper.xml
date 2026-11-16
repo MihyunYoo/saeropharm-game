@@ -37,6 +37,11 @@
         WHERE mc.member_id = #{memberId} AND c.board_id = #{boardId}
     </select>
 
+    <select id="ownedCells" resultType="com.saeropharm.game.board.BoardMapper$OwnedCell">
+        SELECT mc.cell_id, mc.cnt FROM member_cell mc JOIN board_cell c ON c.id = mc.cell_id
+        WHERE mc.member_id = #{memberId} AND c.board_id = #{boardId}
+    </select>
+
     <select id="countOwnedInSite" resultType="int">
         SELECT COUNT(*) FROM member_cell mc
         JOIN board_cell c ON c.id = mc.cell_id

@@ -23,6 +23,11 @@ public interface BoardMapper {
     /** 회원이 보유한 칸 id 목록. */
     List<Long> ownedCellIds(@Param("memberId") long memberId, @Param("boardId") long boardId);
 
+    record OwnedCell(long cellId, int cnt) {
+    }
+
+    List<OwnedCell> ownedCells(@Param("memberId") long memberId, @Param("boardId") long boardId);
+
     /** 사이트 전체 도감판에서 회원이 보유한 칸 수. */
     int countOwnedInSite(@Param("memberId") long memberId, @Param("siteId") String siteId);
 }
