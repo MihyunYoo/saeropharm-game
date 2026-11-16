@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.saeropharm.game.member.MemberMapper">
+
+    <sql id="cols">id, site_id, user_key, display_name, rank_excluded, active_board_id</sql>
+
+    <select id="findBySiteAndUserKey" resultType="com.saeropharm.game.member.Member">
+        SELECT <include refid="cols"/> FROM member WHERE site_id = #{siteId} AND user_key = #{userKey}
+    </select>
+
+    <select id="findById" resultType="com.saeropharm.game.member.Member">
+        SELECT <include refid="cols"/> FROM member WHERE id = #{id}
+    </select>
+
+    <select id="lockById" resultType="com.saeropharm.game.member.Member">
+        SELECT <include refid="cols"/> FROM member WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <insert id="insert">
+        INSERT INTO member (site_id, user_key, display_name, rank_excluded, created_at, last_seen_at)
+        VALUES (#{siteId}, #{userKey}, #{displayName}, #{rankExcluded}, #{now}, #{now})
+    </insert>
+
+    <update id="updateProfile">
+        UPDATE member SET display_name = #{displayName}, rank_excluded = #{rankExcluded}, last_seen_at = #{now}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateActiveBoard">
+        UPDATE member SET active_board_id = #{boardId} WHERE id = #{id}
+    </update>
+</mapper>

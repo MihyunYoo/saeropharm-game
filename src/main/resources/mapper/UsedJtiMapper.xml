@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.saeropharm.game.token.UsedJtiMapper">
+    <insert id="insert">
+        INSERT INTO used_jti (jti, expires_at) VALUES (#{jti}, #{expiresAt})
+    </insert>
+    <delete id="deleteExpired">
+        DELETE FROM used_jti WHERE expires_at &lt; #{now}
+    </delete>
+</mapper>
