@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.saeropharm.game.draw.DrawMapper">
+
+    <select id="findByRequest" resultType="com.saeropharm.game.draw.DrawMapper$DrawLogRow">
+        SELECT id, member_id, board_id, cell_id, rarity, is_new, creative_id
+        FROM draw_log WHERE member_id = #{memberId} AND request_id = #{requestId}
+    </select>
+
+    <insert id="insertDraw" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO draw_log (member_id, board_id, cell_id, rarity, is_new, play_date, request_id, creative_id)
+        VALUES (#{memberId}, #{boardId}, #{cellId}, #{rarity}, #{isNew}, #{playDate}, #{requestId}, #{creativeId})
+    </insert>
+
+    <update id="setCreative">
+        UPDATE draw_log SET creative_id = #{creativeId} WHERE id = #{drawId}
+    </update>
+
+    <update id="incrementCell">
+        UPDATE member_cell SET cnt = cnt + 1 WHERE member_id = #{memberId} AND cell_id = #{cellId}
+    </update>
+
+    <insert id="insertCell">
+        INSERT INTO member_cell (member_id, cell_id, cnt) VALUES (#{memberId}, #{cellId}, 1)
+    </insert>
+
+    <select id="findPity" resultType="com.saeropharm.game.draw.PityState">
+        SELECT dup_streak, since_rare FROM pity_counter WHERE member_id = #{memberId} AND board_id = #{boardId}
+    </select>
+
+    <update id="updatePity">
+        UPDATE pity_counter SET dup_streak = #{dupStreak}, since_rare = #{sinceRare}
+        WHERE member_id = #{memberId} AND board_id = #{boardId}
+    </update>
+
+    <insert id="insertPity">
+        INSERT INTO pity_counter (member_id, board_id, dup_streak, since_rare)
+        VALUES (#{memberId}, #{boardId}, #{dupStreak}, #{sinceRare})
+    </insert>
+
+    <select id="lastDrawAt" resultType="java.time.Instant">
+        SELECT MAX(created_at) FROM draw_log WHERE member_id = #{memberId}
+    </select>
+</mapper>
