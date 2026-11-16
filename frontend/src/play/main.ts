@@ -7,7 +7,8 @@ import { renderBoard } from './screens/board';
 import { renderHome } from './screens/home';
 import { renderRankings } from './screens/rankings';
 import { renderResult } from './screens/result';
-import type { Me, ParentMessage } from './types';
+import { renderScoreResult } from './screens/scoreResult';
+import type { FinishSummary, GameStart, Me, ParentMessage, ScoreGameKey } from './types';
 
 const root = document.getElementById('app') as HTMLElement;
 
@@ -30,12 +31,14 @@ const api = createApi({
 });
 
 let me: Me | null = null;
-let rankingPeriod = 'ALL';
+let rankingMetric = 'CATCH';
+let rankingPeriod = 'WEEK';
 
 async function home() {
   me = await api.me();
   renderHome(root, me, {
     onDraw: () => void claw(),
+    onPlay: (game) => void playScoreGame(game),
     onOpenBoard: (id) => void board(id),
     onRankings: () => void rankings(),
     onClose: () => post({ source: 'saero-game', type: 'close' }),
@@ -76,6 +79,77 @@ async function claw() {
   });
 }
 
+const GAME_TITLE: Record<ScoreGameKey, string> = { catch: '친구 잡기', merge: '알약 합치기' };
+
+function gameError(error: unknown) {
+  if (error instanceof ApiError && error.code === 'NO_PLAYS') {
+    showMessage('오늘 판수를 다 썼어요', '내일 또 만나요!');
+  } else if (error instanceof ApiError && error.code === 'TOO_MANY_RESTARTS') {
+    showMessage('오늘은 다시 시작할 수 없어요', '내일 또 만나요!');
+  } else if (error instanceof ApiError && error.code === 'SITE_CLOSED') {
+    showMessage('아직 오픈 전이에요', '조금만 기다려 주세요.');
+  } else if (!(error instanceof ApiError && error.status === 401)) {
+    showMessage('잠시 문제가 생겼어요', '잠시 후 다시 시도해 주세요.');
+  }
+}
+
+/** 점수형 게임 공통 흐름: 판 시작(서버) → 장면 → 요약 제출(서버 검증) → 결과 */
+async function playScoreGame(game: ScoreGameKey) {
+  let start: GameStart;
+  try {
+    start = await api.startGame(game);
+  } catch (e) {
+    gameError(e);
+    return;
+  }
+  clear(root);
+  const back = el('button', { className: 'icon-btn', 'aria-label': '그만두기' }, '←');
+  const header = el('header', { className: 'top' }, back, el('h2', {}, GAME_TITLE[game]),
+    el('span', { className: 'chip accent' }, `${start.playsLeft}판 남음`));
+  const stage = el('div', { className: `${game}-stage game-stage` });
+  root.append(header, stage);
+
+  let stop: () => void = () => {};
+  const done = async (summary: FinishSummary) => {
+    stop();
+    try {
+      const result = await api.finishGame(game, start.playId, summary);
+      renderScoreResult(root, result, {
+        onAdClick: (card) => void handleAdClick(api, card, post),
+        onAgain: () => void playScoreGame(game),
+        onRankings: () => {
+          rankingMetric = game === 'catch' ? 'CATCH' : 'MERGE';
+          void rankings();
+        },
+        onHome: () => void home(),
+      });
+    } catch (e) {
+      gameError(e);
+    }
+  };
+  // 도중에 나가면 그 판은 제출하지 않는다(서버에서 무효, 판수 유지).
+  back.addEventListener('click', () => {
+    stop();
+    void home();
+  });
+
+  if (game === 'catch') {
+    const { startCatch } = await import('./catch/catchScene');
+    stop = startCatch(stage, start, (r) => void done(r));
+  } else {
+    const { startMerge } = await import('./merge/mergeScene');
+    const scoreEl = el('b', { className: 'catch-score' }, '0');
+    const endBtn = el('button', { className: 'cta ghost', 'data-action': 'end' }, '여기서 끝내기');
+    stage.append(el('div', { className: 'catch-hud' }, el('span', {}, '점수 '), scoreEl));
+    const handle = startMerge(stage, start.seed, (t) => {
+      scoreEl.textContent = String(t.score);
+    }, (t) => void done(t));
+    stage.append(endBtn, el('p', { className: 'hint' }, '알약이 주황색 선을 2초 넘게 넘으면 끝나요.'));
+    endBtn.addEventListener('click', () => handle.end());
+    stop = handle.stop;
+  }
+}
+
 async function board(id: number) {
   const view = await api.board(id);
   renderBoard(root, view, {
@@ -90,13 +164,12 @@ async function board(id: number) {
 }
 
 async function rankings() {
-  const now = new Date();
-  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const data = await api.rankings('COLLECTION', rankingPeriod);
+  const data = await api.rankings(rankingMetric, rankingPeriod);
   renderRankings(root, data, {
+    metric: rankingMetric,
     period: rankingPeriod,
-    monthKey,
-    onPeriod: (p) => {
+    onChange: (m, p) => {
+      rankingMetric = m;
       rankingPeriod = p;
       void rankings();
     },

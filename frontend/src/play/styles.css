@@ -109,3 +109,49 @@ button:disabled { cursor: default; }
 
 .message { background: var(--card); border-radius: 22px; padding: 24px; text-align: center; margin-top: 40px; }
 .message p { color: var(--muted); }
+
+/* 미니 게임 카드 */
+.mini-games { display: grid; gap: 10px; margin-top: 14px; }
+.mini-game { display: flex; align-items: center; gap: 12px; text-align: left; background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 12px 14px; color: var(--ink); }
+.mini-game:disabled { opacity: .6; }
+.mini-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mini-text small { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.mini-icon { width: 46px; height: 46px; flex: none; border-radius: 14px; position: relative; }
+.mini-icon.mole { background: #6b4a2e; }
+.mini-icon.mole::after { content: ""; position: absolute; left: 9px; top: 6px; width: 28px; height: 28px; border-radius: 50%; background: var(--yellow); box-shadow: inset 0 -4px 0 rgba(0,0,0,.08); }
+.mini-icon.pill { background: #e9f6f2; }
+.mini-icon.pill::after { content: ""; position: absolute; left: 8px; top: 15px; width: 30px; height: 16px; border-radius: 999px; background: linear-gradient(90deg, #e8584f 50%, #fff4d1 50%); border: 2px solid var(--ink); }
+
+/* 점수형 게임 공통 */
+.game-stage { background: var(--card); border-radius: 22px; padding: 12px; }
+.catch-hud { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 15px; }
+.catch-score { font-size: 22px; color: var(--accent); min-width: 48px; }
+.time-bar { flex: 1; height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.time-fill { height: 100%; width: 100%; background: var(--green-2); transition: width .1s linear; }
+
+/* 친구 잡기 */
+.catch-board { position: relative; }
+.catch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; background: #8fd1a9; padding: 14px; border-radius: 22px; touch-action: manipulation; }
+.hole { position: relative; aspect-ratio: 1; border: 0; border-radius: 50%; background: radial-gradient(ellipse at 50% 70%, #4a3220 55%, #6b4a2e 56%); overflow: hidden; padding: 0; }
+.hole .friend { position: absolute; left: 18%; width: 64%; height: 64%; bottom: -70%; border-radius: 50% 50% 40% 40%; background: var(--yellow); transition: bottom .09s ease-out; }
+.hole .friend .eye { position: absolute; top: 38%; width: 12%; height: 12%; border-radius: 50%; background: var(--ink); }
+.hole .friend .eye.left { left: 28%; }
+.hole .friend .eye.right { right: 28%; }
+.hole.up .friend { bottom: 12%; }
+.hole.up.sleepy .friend { background: #b7c4d6; }
+.hole.up.sleepy .friend .eye { height: 3%; top: 44%; border-radius: 2px; }
+.hole.up.special .friend { background: radial-gradient(circle at 35% 30%, #fff6c2, #f2b705 70%); box-shadow: 0 0 18px 6px rgba(255, 207, 74, .9); }
+.hole .pop { position: absolute; left: 0; right: 0; top: 8%; text-align: center; font-weight: 900; font-size: 20px; color: #fff; text-shadow: 0 2px 0 var(--ink); animation: pop .5s ease-out forwards; pointer-events: none; }
+.hole .pop.special { color: var(--yellow); font-size: 26px; }
+.hole .pop.sleepy { color: #c9d4e6; }
+@keyframes pop { to { transform: translateY(-24px); opacity: 0; } }
+.countdown { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 72px; font-weight: 900; color: #fff; text-shadow: 0 4px 0 var(--ink); background: rgba(23,48,42,.25); border-radius: 22px; }
+
+/* 알약 합치기 */
+.merge-canvas { display: flex; justify-content: center; touch-action: none; }
+.merge-canvas canvas { max-width: 100%; height: auto; }
+.merge-stage .cta.ghost { margin-top: 10px; }
+
+/* 점수 결과 */
+.big-score { font-size: 44px; font-weight: 900; margin: 12px 0 4px; color: var(--accent); }
+.tabs.small .tab { padding: 7px; font-size: 13px; }

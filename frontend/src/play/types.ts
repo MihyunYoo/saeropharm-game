@@ -13,6 +13,43 @@ export interface Me {
   activeBoardId: number | null;
   boards: BoardSummary[];
   guide: { rates: { common: number; rare: number; legend: number }; noCarryOver: boolean };
+  games: Record<ScoreGameKey, { playsLeft: number; dailyPlays: number }>;
+}
+
+export type ScoreGameKey = 'catch' | 'merge';
+
+export interface GameStart {
+  playId: number;
+  game: ScoreGameKey;
+  seed: number;
+  durationMs: number;
+  specials: { atMs: number; hole: number }[];
+  playsLeft: number;
+}
+
+export interface GameFinish {
+  playId: number;
+  game: ScoreGameKey;
+  score: number;
+  valid: boolean;
+  weekBest: number | null;
+  weekRank: number | null;
+  monthBest: number | null;
+  monthRank: number | null;
+  specialChanceGranted: boolean;
+  remainingDraws: number;
+  playsLeft: number;
+  adCard: AdCard | null;
+}
+
+export interface FinishSummary {
+  score: number;
+  hits?: number;
+  specialHits?: number;
+  sleepyHits?: number;
+  drops?: number;
+  merges?: number;
+  maxTier?: number;
 }
 
 export interface BoardCellView {

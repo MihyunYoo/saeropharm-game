@@ -12,6 +12,7 @@ const me = (remaining: number): Me => ({
   activeBoardId: 1,
   boards: [{ id: 1, code: 'friends', name: '새로 친구들', owned: 3, bingoLines: [0] }],
   guide: { rates: { common: 75, rare: 22, legend: 3 }, noCarryOver: true },
+  games: { catch: { playsLeft: 2, dailyPlays: 3 }, merge: { playsLeft: 0, dailyPlays: 3 } },
 });
 
 const cell = (position: number, owned: boolean) => ({
@@ -31,7 +32,7 @@ function mount() {
 
 describe('홈 화면', () => {
   it('기회가 0이면 뽑기 버튼이 비활성화되고 안내가 보인다', () => {
-    renderHome(mount(), me(0), { onDraw: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
+    renderHome(mount(), me(0), { onDraw: vi.fn(), onPlay: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
     const btn = root.querySelector('[data-action="draw"]') as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
     expect(root.textContent).toContain('내일 또 만나요');
@@ -39,21 +40,32 @@ describe('홈 화면', () => {
 
   it('기회가 있으면 뽑기 버튼을 눌러 onDraw를 부른다', () => {
     const onDraw = vi.fn();
-    renderHome(mount(), me(2), { onDraw, onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
+    renderHome(mount(), me(2), { onDraw, onPlay: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
     (root.querySelector('[data-action="draw"]') as HTMLButtonElement).click();
     expect(onDraw).toHaveBeenCalledOnce();
     expect(root.textContent).toContain('2');
   });
 
   it('이용 안내에 확률과 이월 없음이 보인다', () => {
-    renderHome(mount(), me(1), { onDraw: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
+    renderHome(mount(), me(1), { onDraw: vi.fn(), onPlay: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
     expect(root.textContent).toContain('75%');
     expect(root.textContent).toContain('다음 날로 넘어가지 않습니다');
   });
 
+  it('미니 게임 카드: 남은 판수가 있으면 onPlay, 없으면 비활성', () => {
+    const onPlay = vi.fn();
+    renderHome(mount(), me(1), { onDraw: vi.fn(), onPlay, onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
+    const catchBtn = root.querySelector('[data-game="catch"]') as HTMLButtonElement;
+    const mergeBtn = root.querySelector('[data-game="merge"]') as HTMLButtonElement;
+    expect(catchBtn.textContent).toContain('2판 남음');
+    catchBtn.click();
+    expect(onPlay).toHaveBeenCalledWith('catch');
+    expect(mergeBtn.disabled).toBe(true);
+  });
+
   it('사용자 문자열은 HTML로 해석하지 않는다', () => {
     const evil = { ...me(1), displayName: '<img src=x onerror=alert(1)>' };
-    renderHome(mount(), evil, { onDraw: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
+    renderHome(mount(), evil, { onDraw: vi.fn(), onPlay: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
     expect(root.querySelector('img[src="x"]')).toBeNull();
   });
 });
