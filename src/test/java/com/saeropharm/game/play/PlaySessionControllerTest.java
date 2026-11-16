@@ -66,6 +66,20 @@ class PlaySessionControllerTest {
     }
 
     @Test
+    void deactivatedSite_blocksExistingPlayToken_andLaunchExchange() throws Exception {
+        String play = PlayFlow.playToken(mvc, TestSites.KEY, "u-3");
+        String launch = PlayFlow.launchToken(mvc, TestSites.KEY, "u-4");
+        jdbc.update("update site set active=false where id=?", TestSites.SITE);
+        mvc.perform(get("/api/play/me").header("Authorization", "Bearer " + play))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("SITE_INACTIVE"));
+        mvc.perform(post("/api/play/session").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"launchToken\":\"" + launch + "\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("SITE_INACTIVE"));
+    }
+
+    @Test
     void playApi_withExpiredPlayToken_401() throws Exception {
         String play = PlayFlow.playToken(mvc, TestSites.KEY, "u-2");
         clock.advance(Duration.ofHours(9));

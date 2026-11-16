@@ -108,6 +108,18 @@ class DrawServiceTest {
     }
 
     @Test
+    void rankExcludedMember_getsNoRewardEvents() {
+        jdbc.update("insert into reward_rule(site_id, reward_code, label, active) values (?, 'CLAW_COMMON', 'm', true), "
+                + "(?, 'CLAW_RARE', 'm', true), (?, 'CLAW_LEGEND', 'm', true)", TestSites.SITE, TestSites.SITE, TestSites.SITE);
+        Member staff = members.upsert(TestSites.SITE, "u-staff", "영업", true);
+        chances.grantAttendanceIfFirst(staff.id(), TestSites.SITE);
+        DrawResult r = draws.draw(staff.id(), "req-00000009");
+        assertThat(r.rewards()).isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from reward_event where member_id=?", Integer.class,
+                staff.id())).isZero();
+    }
+
+    @Test
     void resultIncludesActiveAdCard() {
         jdbc.update("insert into ad_creative(site_id, slot, title, image_url, link_url, category, start_at, end_at, "
                 + "priority, active) values (?, 'RESULT_CARD', '오늘의 상품', '/img.png', 'https://shop/p/1', 'OTC', "

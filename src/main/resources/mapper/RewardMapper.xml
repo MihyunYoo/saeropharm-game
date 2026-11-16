@@ -44,6 +44,10 @@
         WHERE e.id = #{id}
     </select>
 
+    <select id="lockById" resultType="map">
+        SELECT site_id AS "siteId", status AS "status" FROM reward_event WHERE id = #{id} FOR UPDATE
+    </select>
+
     <select id="findBySite" resultType="com.saeropharm.game.reward.RewardEvent">
         SELECT <include refid="eventCols"/> FROM reward_event e JOIN member m ON m.id = e.member_id
         WHERE e.site_id = #{siteId} AND e.id &gt; #{afterId}

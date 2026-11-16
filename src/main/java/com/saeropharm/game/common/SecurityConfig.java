@@ -33,11 +33,11 @@ public class SecurityConfig {
     /** 게임 화면용 API: 플레이 토큰(Bearer). 다른 도메인 iframe에서도 동작하도록 쿠키를 쓰지 않는다. */
     @Bean
     @Order(2)
-    SecurityFilterChain playApiChain(HttpSecurity http, TokenService tokens) throws Exception {
+    SecurityFilterChain playApiChain(HttpSecurity http, TokenService tokens, SiteMapper siteMapper) throws Exception {
         http.securityMatcher("/api/play/**")
                 .csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .addFilterBefore(new PlayAuthFilter(tokens), AuthorizationFilter.class)
+                .addFilterBefore(new PlayAuthFilter(tokens, siteMapper), AuthorizationFilter.class)
                 .authorizeHttpRequests(a -> a.anyRequest().permitAll());
         return http.build();
     }

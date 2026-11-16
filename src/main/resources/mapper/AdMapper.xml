@@ -34,17 +34,15 @@
         WHERE id = #{id} AND site_id = #{siteId}
     </update>
 
-    <update id="incrementImpression">
-        UPDATE ad_stat SET impressions = impressions + 1 WHERE creative_id = #{creativeId} AND stat_date = #{day}
-    </update>
+    <!-- 한 문장 upsert: UPDATE 0행 → INSERT 두 단계는 MySQL에서 갭 락 데드락을 만든다. -->
+    <insert id="upsertImpression">
+        INSERT INTO ad_stat (creative_id, stat_date, impressions, clicks) VALUES (#{creativeId}, #{day}, 1, 0)
+        ON DUPLICATE KEY UPDATE impressions = impressions + 1
+    </insert>
 
-    <update id="incrementClick">
-        UPDATE ad_stat SET clicks = clicks + 1 WHERE creative_id = #{creativeId} AND stat_date = #{day}
-    </update>
-
-    <insert id="insertStat">
-        INSERT INTO ad_stat (creative_id, stat_date, impressions, clicks)
-        VALUES (#{creativeId}, #{day}, #{impressions}, #{clicks})
+    <insert id="upsertClick">
+        INSERT INTO ad_stat (creative_id, stat_date, impressions, clicks) VALUES (#{creativeId}, #{day}, 0, 1)
+        ON DUPLICATE KEY UPDATE clicks = clicks + 1
     </insert>
 
     <select id="totals" resultType="map">

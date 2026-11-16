@@ -21,12 +21,9 @@ public interface AdMapper {
 
     void update(AdCreative creative);
 
-    int incrementImpression(@Param("creativeId") long creativeId, @Param("day") LocalDate day);
+    void upsertImpression(@Param("creativeId") long creativeId, @Param("day") LocalDate day);
 
-    int incrementClick(@Param("creativeId") long creativeId, @Param("day") LocalDate day);
-
-    void insertStat(@Param("creativeId") long creativeId, @Param("day") LocalDate day,
-                    @Param("impressions") int impressions, @Param("clicks") int clicks);
+    void upsertClick(@Param("creativeId") long creativeId, @Param("day") LocalDate day);
 
     /** 소재별 노출·클릭 합계: creativeId, impressions, clicks. */
     List<Map<String, Object>> totals(@Param("siteId") String siteId);

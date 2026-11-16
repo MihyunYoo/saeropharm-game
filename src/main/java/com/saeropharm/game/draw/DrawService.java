@@ -120,8 +120,9 @@ public class DrawService {
                     boards.countOwnedInSite(memberId, m.siteId()));
         }
 
-        List<RewardDto> rewardList = rewards.onDraw(memberId, m.siteId(), row.id, picked.rarity(), board.id(),
-                newLines, boardCompleted);
+        // 영업·직원·테스트(랭킹 제외) 계정은 참여만 하고 리워드는 받지 않는다(스펙 15절).
+        List<RewardDto> rewardList = m.rankExcluded() ? List.of()
+                : rewards.onDraw(memberId, m.siteId(), row.id, picked.rarity(), board.id(), newLines, boardCompleted);
 
         Optional<AdCreative> ad = ads.pickResultCard(m.siteId(), clock.instant());
         ad.ifPresent(a -> drawMapper.setCreative(row.id, a.id()));

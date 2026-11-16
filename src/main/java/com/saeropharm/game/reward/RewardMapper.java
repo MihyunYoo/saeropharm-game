@@ -28,6 +28,9 @@ public interface RewardMapper {
 
     RewardEvent findById(@Param("id") long id);
 
+    /** 회신 경쟁을 막기 위해 이벤트 행을 잠그고 상태만 읽는다. */
+    java.util.Map<String, Object> lockById(@Param("id") long id);
+
     List<RewardEvent> findBySite(@Param("siteId") String siteId, @Param("status") String status,
                                  @Param("afterId") long afterId, @Param("limit") int limit);
 

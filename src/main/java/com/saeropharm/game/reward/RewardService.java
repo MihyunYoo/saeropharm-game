@@ -68,16 +68,18 @@ public class RewardService {
     /** 같은 최종 상태 재회신은 무시(멱등), 다른 최종 상태로 바꾸려 하면 409. */
     @Transactional
     public RewardEvent ack(String siteId, long id, String status, String reason) {
-        RewardEvent e = mapper.findById(id);
-        if (e == null || !e.siteId().equals(siteId)) {
+        // 행을 먼저 잠가서 동시에 들어온 회신이 같은 PENDING을 보고 둘 다 성공하지 않게 한다.
+        java.util.Map<String, Object> locked = mapper.lockById(id);
+        if (locked == null || !siteId.equals(locked.get("siteId"))) {
             throw new ApiException(HttpStatus.NOT_FOUND, "REWARD_NOT_FOUND", "리워드 이벤트를 찾을 수 없습니다.");
         }
-        if (PENDING.equals(e.status())) {
+        String current = String.valueOf(locked.get("status"));
+        if (PENDING.equals(current)) {
             mapper.ack(id, status, reason, clock.instant());
             return mapper.findById(id);
         }
-        if (e.status().equals(status)) {
-            return e;
+        if (current.equals(status)) {
+            return mapper.findById(id);
         }
         throw new ApiException(HttpStatus.CONFLICT, "REWARD_ALREADY_ACKED", "이미 다른 결과로 회신된 리워드입니다.");
     }
