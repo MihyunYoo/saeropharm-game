@@ -48,6 +48,7 @@ class DrawConcurrencyTest {
         jdbc.update("delete from pity_counter where member_id in (select id from member where site_id=?)", SITE);
         jdbc.update("delete from daily_chance where member_id in (select id from member where site_id=?)", SITE);
         jdbc.update("delete from reward_event where site_id=?", SITE);
+        jdbc.update("delete from ranking_score where site_id=?", SITE);
         jdbc.update("delete from board_cell where board_id in (select id from board where site_id=?)", SITE);
         jdbc.update("delete from board where site_id=?", SITE);
         jdbc.update("delete from member where site_id=?", SITE);

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.saeropharm.game.ranking.RankingMapper">
+
+    <sql id="rowCols">r.member_id, m.user_key, m.display_name, m.rank_excluded, r.score, r.achieved_at</sql>
+
+    <select id="findScore" resultType="java.lang.Integer">
+        SELECT score FROM ranking_score
+        WHERE site_id = #{siteId} AND metric = #{metric} AND period_key = #{periodKey} AND member_id = #{memberId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO ranking_score (site_id, metric, period_key, member_id, score, achieved_at)
+        VALUES (#{siteId}, #{metric}, #{periodKey}, #{memberId}, #{score}, #{at})
+    </insert>
+
+    <update id="raise">
+        UPDATE ranking_score SET score = #{score}, achieved_at = #{at}
+        WHERE site_id = #{siteId} AND metric = #{metric} AND period_key = #{periodKey} AND member_id = #{memberId}
+          AND score &lt; #{score}
+    </update>
+
+    <select id="top" resultType="com.saeropharm.game.ranking.RankingMapper$ScoreRow">
+        SELECT <include refid="rowCols"/>
+        FROM ranking_score r JOIN member m ON m.id = r.member_id
+        WHERE r.site_id = #{siteId} AND r.metric = #{metric} AND r.period_key = #{periodKey}
+          AND m.rank_excluded = FALSE
+        ORDER BY r.score DESC, r.achieved_at ASC, r.member_id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findRow" resultType="com.saeropharm.game.ranking.RankingMapper$ScoreRow">
+        SELECT <include refid="rowCols"/>
+        FROM ranking_score r JOIN member m ON m.id = r.member_id
+        WHERE r.site_id = #{siteId} AND r.metric = #{metric} AND r.period_key = #{periodKey}
+          AND r.member_id = #{memberId}
+    </select>
+
+    <select id="countAhead" resultType="int">
+        SELECT COUNT(*) FROM ranking_score r JOIN member m ON m.id = r.member_id
+        WHERE r.site_id = #{siteId} AND r.metric = #{metric} AND r.period_key = #{periodKey}
+          AND m.rank_excluded = FALSE
+          AND (r.score &gt; #{score}
+               OR (r.score = #{score} AND r.achieved_at &lt; #{at})
+               OR (r.score = #{score} AND r.achieved_at = #{at} AND r.member_id &lt; #{memberId}))
+    </select>
+</mapper>

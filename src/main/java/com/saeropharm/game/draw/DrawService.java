@@ -11,6 +11,7 @@ import com.saeropharm.game.chance.ChanceService;
 import com.saeropharm.game.common.ApiException;
 import com.saeropharm.game.member.Member;
 import com.saeropharm.game.member.MemberMapper;
+import com.saeropharm.game.ranking.RankingService;
 import com.saeropharm.game.reward.RewardDto;
 import com.saeropharm.game.reward.RewardService;
 import com.saeropharm.game.settings.SettingsService;
@@ -38,11 +39,13 @@ public class DrawService {
     private final RewardService rewards;
     private final AdService ads;
     private final RandomGenerator random;
+    private final RankingService ranking;
     private final Clock clock;
 
     public DrawService(MemberMapper members, BoardService boardService, BoardMapper boards, DrawMapper drawMapper,
                        ChanceService chances, SettingsService settings, RewardService rewards, AdService ads,
-                       RandomGenerator random, Clock clock) {
+                       RandomGenerator random, RankingService ranking, Clock clock) {
+        this.ranking = ranking;
         this.members = members;
         this.boardService = boardService;
         this.boards = boards;
@@ -111,6 +114,11 @@ public class DrawService {
         List<Integer> newLines = Bingo.newlyCompleted(ownedPositionsBefore, picked.position());
         int ownedAfter = ownedPositionsBefore.size() + (out.isNew() ? 1 : 0);
         boolean boardCompleted = out.isNew() && ownedAfter == cells.size();
+
+        if (out.isNew()) {
+            ranking.record(m.siteId(), memberId, RankingService.COLLECTION,
+                    boards.countOwnedInSite(memberId, m.siteId()));
+        }
 
         List<RewardDto> rewardList = rewards.onDraw(memberId, m.siteId(), row.id, picked.rarity(), board.id(),
                 newLines, boardCompleted);

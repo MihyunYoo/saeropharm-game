@@ -20,7 +20,7 @@ class SchemaTest {
     static final List<String> TABLES = List.of(
             "site", "site_setting", "setting_audit", "member", "used_jti", "board", "board_cell",
             "member_cell", "pity_counter", "daily_chance", "draw_log", "reward_rule", "reward_event",
-            "ad_creative", "ad_stat", "site_event", "admin_user");
+            "ad_creative", "ad_stat", "site_event", "admin_user", "ranking_score");
 
     @Autowired
     JdbcTemplate jdbc;
