@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.saeropharm.game.reward.RewardMapper">
+
+    <sql id="ruleCols">id, site_id, reward_code, label, active</sql>
+    <sql id="eventCols">
+        e.id, e.site_id, e.member_id, m.user_key, e.reward_code, e.label, e.source_ref, e.status, e.reason,
+        e.created_at, e.acked_at
+    </sql>
+
+    <select id="findActiveRule" resultType="com.saeropharm.game.reward.RewardRule">
+        SELECT <include refid="ruleCols"/> FROM reward_rule
+        WHERE site_id = #{siteId} AND reward_code = #{code} AND active = TRUE
+    </select>
+
+    <select id="findRules" resultType="com.saeropharm.game.reward.RewardRule">
+        SELECT <include refid="ruleCols"/> FROM reward_rule WHERE site_id = #{siteId} ORDER BY id
+    </select>
+
+    <select id="findRule" resultType="com.saeropharm.game.reward.RewardRule">
+        SELECT <include refid="ruleCols"/> FROM reward_rule WHERE site_id = #{siteId} AND reward_code = #{code}
+    </select>
+
+    <insert id="insertRule">
+        INSERT INTO reward_rule (site_id, reward_code, label, active) VALUES (#{siteId}, #{code}, #{label}, #{active})
+    </insert>
+
+    <update id="updateRule">
+        UPDATE reward_rule SET label = #{label}, active = #{active} WHERE site_id = #{siteId} AND reward_code = #{code}
+    </update>
+
+    <insert id="insertEvent">
+        INSERT INTO reward_event (site_id, member_id, reward_code, label, source_ref, status, created_at)
+        VALUES (#{siteId}, #{memberId}, #{code}, #{label}, #{sourceRef}, 'PENDING', #{now})
+    </insert>
+
+    <select id="findBySourceRef" resultType="com.saeropharm.game.reward.RewardEvent">
+        SELECT <include refid="eventCols"/> FROM reward_event e JOIN member m ON m.id = e.member_id
+        WHERE e.site_id = #{siteId} AND e.source_ref = #{sourceRef}
+    </select>
+
+    <select id="findById" resultType="com.saeropharm.game.reward.RewardEvent">
+        SELECT <include refid="eventCols"/> FROM reward_event e JOIN member m ON m.id = e.member_id
+        WHERE e.id = #{id}
+    </select>
+
+    <select id="findBySite" resultType="com.saeropharm.game.reward.RewardEvent">
+        SELECT <include refid="eventCols"/> FROM reward_event e JOIN member m ON m.id = e.member_id
+        WHERE e.site_id = #{siteId} AND e.id &gt; #{afterId}
+        <if test="status != null">AND e.status = #{status}</if>
+        ORDER BY e.id
+        LIMIT #{limit}
+    </select>
+
+    <select id="findByMember" resultType="com.saeropharm.game.reward.RewardEvent">
+        SELECT <include refid="eventCols"/> FROM reward_event e JOIN member m ON m.id = e.member_id
+        WHERE e.member_id = #{memberId}
+        ORDER BY e.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="ack">
+        UPDATE reward_event SET status = #{status}, reason = #{reason}, acked_at = #{now}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+</mapper>
