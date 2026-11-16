@@ -40,10 +40,10 @@ class SettingsServiceTest {
         assertThat(s.weightCommon()).isEqualTo(75);
         assertThat(s.weightRare()).isEqualTo(22);
         assertThat(s.weightLegend()).isEqualTo(3);
-        assertThat(s.pityNewCellAfterDuplicates()).isEqualTo(3);
+        assertThat(s.pityNewCellAfterDuplicates()).isEqualTo(10);
         assertThat(s.pityRareWithin()).isEqualTo(10);
-        assertThat(s.newCellProbStart()).isEqualTo(0.60);
-        assertThat(s.newCellProbEnd()).isEqualTo(0.30);
+        assertThat(s.newCellProbStart()).isEqualTo(0.30);
+        assertThat(s.newCellProbEnd()).isEqualTo(0.05);
     }
 
     @Test

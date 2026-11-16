@@ -26,10 +26,10 @@ public class SettingsService {
         def("weight.common", "75", v -> isIntIn(v, 0, 1000));
         def("weight.rare", "22", v -> isIntIn(v, 0, 1000));
         def("weight.legend", "3", v -> isIntIn(v, 0, 1000));
-        def("pity.newCellAfterDuplicates", "3", v -> isIntIn(v, 1, 100));
+        def("pity.newCellAfterDuplicates", "10", v -> isIntIn(v, 1, 100));
         def("pity.rareWithin", "10", v -> isIntIn(v, 1, 1000));
-        def("pacing.newCellProbStart", "0.60", v -> isProb(v));
-        def("pacing.newCellProbEnd", "0.30", v -> isProb(v));
+        def("pacing.newCellProbStart", "0.30", v -> isProb(v));
+        def("pacing.newCellProbEnd", "0.05", v -> isProb(v));
     }
 
     private static void def(String key, String value, Predicate<String> validator) {
