@@ -2,27 +2,35 @@ import { seededRandom } from '../rng';
 
 /**
  * 알약 합치기 단계. 같은 단계 둘이 닿으면 다음 단계 하나가 된다.
+ * 모양이 단계마다 달라진다(작은 정제 → 긴 정제 → 캡슐 → 약봉투 → 시럽병 → 알약병 …).
  * 서버 ScoreRules.MERGE_POINTS와 점수가 같아야 한다.
  */
+export type PillStyle =
+  | 'tablet' | 'scored' | 'oval' | 'softgel' | 'capsule' | 'fizz' | 'sachet' | 'syrup' | 'jar' | 'gold';
+
 export interface PillTier {
   name: string;
-  radius: number;
-  /** 왼쪽·오른쪽 반쪽 색(같으면 정제, 다르면 캡슐) */
+  style: PillStyle;
+  /** 물리 몸체: 원(지름 = w) 또는 둥근 사각형 */
+  shape: 'circle' | 'rect';
+  w: number;
+  h: number;
+  /** 둥근 사각형 모서리 반지름 */
+  corner: number;
   colors: [number, number];
-  style: 'tablet' | 'capsule' | 'softgel' | 'gold';
 }
 
 export const TIERS: PillTier[] = [
-  { name: '미니 정제', radius: 14, colors: [0xffffff, 0xffffff], style: 'tablet' },
-  { name: '당의정', radius: 19, colors: [0xf7a8c4, 0xf7a8c4], style: 'tablet' },
-  { name: '연질캡슐', radius: 25, colors: [0xffd45c, 0xffd45c], style: 'softgel' },
-  { name: '경질캡슐', radius: 31, colors: [0x5aa9e6, 0xffffff], style: 'capsule' },
-  { name: '장용정', radius: 38, colors: [0xf59b42, 0xf59b42], style: 'tablet' },
-  { name: '발포정', radius: 46, colors: [0x9fe0b8, 0x9fe0b8], style: 'tablet' },
-  { name: '츄어블정', radius: 55, colors: [0xb48be6, 0xb48be6], style: 'tablet' },
-  { name: '빅 캡슐', radius: 64, colors: [0xe8584f, 0xfff4d1], style: 'capsule' },
-  { name: '서방정', radius: 74, colors: [0x2e9479, 0x2e9479], style: 'tablet' },
-  { name: '새로 캡슐', radius: 86, colors: [0xffcf4a, 0xf2b705], style: 'gold' },
+  { name: '미니 정제', style: 'tablet', shape: 'circle', w: 26, h: 26, corner: 0, colors: [0xffffff, 0xffffff] },
+  { name: '분할 정제', style: 'scored', shape: 'circle', w: 36, h: 36, corner: 0, colors: [0xf7a8c4, 0xf7a8c4] },
+  { name: '긴 정제', style: 'oval', shape: 'rect', w: 58, h: 30, corner: 15, colors: [0x9fd3f2, 0x9fd3f2] },
+  { name: '연질캡슐', style: 'softgel', shape: 'rect', w: 66, h: 40, corner: 20, colors: [0xffd45c, 0xf2b705] },
+  { name: '투톤 캡슐', style: 'capsule', shape: 'rect', w: 86, h: 38, corner: 19, colors: [0xe8584f, 0xfff4d1] },
+  { name: '발포정', style: 'fizz', shape: 'circle', w: 84, h: 84, corner: 0, colors: [0x9fe0b8, 0xd8f5e3] },
+  { name: '약봉투', style: 'sachet', shape: 'rect', w: 100, h: 86, corner: 10, colors: [0xffffff, 0x2e9479] },
+  { name: '시럽병', style: 'syrup', shape: 'rect', w: 82, h: 122, corner: 16, colors: [0xc0612b, 0xf3e3c3] },
+  { name: '알약병', style: 'jar', shape: 'rect', w: 118, h: 128, corner: 18, colors: [0xf0a33a, 0xffffff] },
+  { name: '새로 캡슐', style: 'gold', shape: 'rect', w: 176, h: 100, corner: 50, colors: [0xffcf4a, 0xf2b705] },
 ];
 
 /** 인덱스 = 새로 만들어진 단계. 0단계는 떨어뜨리기만 하므로 0점. */
@@ -52,6 +60,11 @@ export function mergeResult(tier: number): { next: number | null; points: number
     return { next: null, points: TOP_BONUS };
   }
   return { next: tier + 1, points: MERGE_POINTS[tier + 1] };
+}
+
+/** 몸체 넓이(대략). 단계가 오를수록 커져야 한다. */
+export function area(t: PillTier): number {
+  return t.shape === 'circle' ? Math.PI * (t.w / 2) ** 2 : t.w * t.h - (4 - Math.PI) * t.corner ** 2;
 }
 
 export interface MergeTally {

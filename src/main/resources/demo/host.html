@@ -28,7 +28,7 @@
 <button id="game-button" aria-label="게임 열기">새</button>
 <div id="demo">
     <b>시연 조작판 (local 전용)</b>
-    <button id="d-chance">기회 +10</button>
+    <button id="d-chance">기회·판수 충전</button>
     <button id="d-fast" class="sub">빠른 모드 켜기</button>
     <button id="d-reset" class="sub">처음부터 다시</button>
     <button id="d-close" class="sub">월간 랭킹 확정</button>
@@ -55,7 +55,7 @@
     let fast = false;
     document.getElementById('d-chance').onclick = async () => {
         const r = await post('/demo/chances?amount=10');
-        log('기회를 10번 더했어요. 오늘 남은 뽑기: ' + r.remaining);
+        log('뽑기 +10 (남은 ' + r.remaining + '회), 친구 잡기·알약 합치기는 하루 ' + r.dailyPlays + '판으로 열었어요. 게임을 다시 열면 반영돼요.');
     };
     document.getElementById('d-fast').onclick = async (e) => {
         fast = !fast;

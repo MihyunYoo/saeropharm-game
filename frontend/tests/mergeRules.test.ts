@@ -1,13 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { dropSequence, MERGE_POINTS, mergeResult, TIERS, TOP_BONUS, TOP_TIER } from '../src/play/merge/mergeRules';
+import { area, dropSequence, MERGE_POINTS, mergeResult, TIERS, TOP_BONUS, TOP_TIER } from '../src/play/merge/mergeRules';
 
 describe('알약 합치기 규칙', () => {
-  it('단계는 커질수록 반지름이 커지고 용기(폭 332)에 들어간다', () => {
+  it('단계가 오를수록 커지고, 가장 큰 것도 용기(폭 332)에 들어간다', () => {
     for (let i = 1; i < TIERS.length; i++) {
-      expect(TIERS[i].radius).toBeGreaterThan(TIERS[i - 1].radius);
+      expect(area(TIERS[i])).toBeGreaterThan(area(TIERS[i - 1]));
     }
-    expect(TIERS[TOP_TIER].radius * 2).toBeLessThan(332);
+    for (const t of TIERS) {
+      expect(Math.max(t.w, t.h)).toBeLessThan(332);
+      if (t.shape === 'rect') {
+        expect(t.corner * 2).toBeLessThanOrEqual(Math.min(t.w, t.h));
+      }
+    }
     expect(MERGE_POINTS).toHaveLength(TIERS.length);
+  });
+
+  it('모양이 여러 가지다(원형·긴 알약·캡슐·약봉투·시럽병·알약병)', () => {
+    expect(new Set(TIERS.map((t) => t.style)).size).toBe(TIERS.length);
+    expect(TIERS.map((t) => t.style)).toEqual(expect.arrayContaining(['oval', 'capsule', 'sachet', 'syrup', 'jar']));
   });
 
   it('서버 점수표와 같다', () => {

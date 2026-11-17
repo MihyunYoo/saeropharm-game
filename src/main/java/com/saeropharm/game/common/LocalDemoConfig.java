@@ -79,7 +79,7 @@ public class LocalDemoConfig implements WebMvcConfigurer {
             return members.upsert(SITE, userKey, "새로*약국", false).id();
         }
 
-        /** 오늘 기회를 amount만큼 더한다(사유 DEMO 한 줄에 누적). */
+        /** 시연용 충전: 오늘 뽑기 기회를 amount만큼 더하고, 친구 잡기·알약 합치기 하루 판수를 넉넉히(20판) 연다. */
         @PostMapping("/demo/chances")
         @Transactional
         Map<String, Object> addChances(@RequestParam(defaultValue = "demo-pharmacy-1") String userKey,
@@ -92,7 +92,9 @@ public class LocalDemoConfig implements WebMvcConfigurer {
                 jdbc.update("INSERT INTO daily_chance (member_id, play_date, reason, amount) VALUES (?, ?, 'DEMO', ?)",
                         id, day, amount);
             }
-            return Map.of("remaining", chances.remaining(id));
+            settings.update(SITE, "game.catch.dailyPlays", "20", "demo");
+            settings.update(SITE, "game.merge.dailyPlays", "20", "demo");
+            return Map.of("remaining", chances.remaining(id), "dailyPlays", 20);
         }
 
         /** 빠른 모드: 뽑을 때마다 새 칸이 채워져 몇 번 만에 빙고·판 완성을 볼 수 있다. */

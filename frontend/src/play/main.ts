@@ -138,13 +138,27 @@ async function playScoreGame(game: ScoreGameKey) {
     stop = startCatch(stage, start, (r) => void done(r));
   } else {
     const { startMerge } = await import('./merge/mergeScene');
+    const { TIERS } = await import('./merge/mergeRules');
     const scoreEl = el('b', { className: 'catch-score' }, '0');
     const endBtn = el('button', { className: 'cta ghost', 'data-action': 'end' }, '여기서 끝내기');
     stage.append(el('div', { className: 'catch-hud' }, el('span', {}, '점수 '), scoreEl));
-    const handle = startMerge(stage, start.seed, (t) => {
-      scoreEl.textContent = String(t.score);
-    }, (t) => void done(t));
-    stage.append(endBtn, el('p', { className: 'hint' }, '알약이 주황색 선을 2초 넘게 넘으면 끝나요.'));
+    // 변신 단계: 10단계를 순서대로 보여 주고, 지금까지 만든 단계만 밝게 표시한다.
+    const steps = TIERS.map((t, i) => el('li', { className: i === 0 ? 'tier reached' : 'tier', 'data-tier': i },
+      el('span', { className: 'tier-img' }), el('small', {}, t.name)));
+    const strip = el('section', { className: 'tier-strip' },
+      el('h3', {}, '변신 단계'), el('ol', {}, ...steps));
+    const handle = startMerge(stage, start.seed, {
+      onScore: (t, reached) => {
+        scoreEl.textContent = String(t.score);
+        steps.forEach((li, i) => li.classList.toggle('reached', i <= reached));
+      },
+      onDone: (t) => void done(t),
+      onTextures: (images) => steps.forEach((li, i) => {
+        const img = el('img', { src: images[i], alt: '' });
+        li.querySelector('.tier-img')!.append(img);
+      }),
+    });
+    stage.append(endBtn, el('p', { className: 'hint' }, '같은 모양끼리 닿으면 다음 단계로 변신해요. 멈춘 알약이 주황색 선을 2초 넘게 넘으면 끝나요.'), strip);
     endBtn.addEventListener('click', () => handle.end());
     stop = handle.stop;
   }

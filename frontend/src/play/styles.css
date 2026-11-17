@@ -155,3 +155,13 @@ button:disabled { cursor: default; }
 /* 점수 결과 */
 .big-score { font-size: 44px; font-weight: 900; margin: 12px 0 4px; color: var(--accent); }
 .tabs.small .tab { padding: 7px; font-size: 13px; }
+
+/* 알약 합치기 변신 단계 */
+.tier-strip { margin-top: 12px; }
+.tier-strip ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 8px; }
+.tier { min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: .35; filter: grayscale(1); transition: opacity .2s, filter .2s; }
+.tier.reached { opacity: 1; filter: none; }
+.tier:not(:nth-child(5n))::after { content: "→"; position: absolute; right: -8px; top: 14px; font-size: 12px; color: var(--muted); }
+.tier-img { width: 100%; max-width: 48px; height: 40px; display: flex; align-items: center; justify-content: center; }
+.tier-img img { max-width: 100%; max-height: 40px; }
+.tier small { font-size: 11px; word-break: keep-all; overflow-wrap: anywhere; text-align: center; line-height: 1.2; color: var(--ink); }
