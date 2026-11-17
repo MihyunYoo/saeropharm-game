@@ -61,6 +61,8 @@ public class LocalDemoConfig implements WebMvcConfigurer {
         private final ChanceService chances;
         private final SettingsService settings;
         private final MemberService members;
+        @org.springframework.beans.factory.annotation.Autowired
+        private com.saeropharm.game.ranking.RankingService ranking;
         private final org.springframework.beans.factory.ObjectProvider<
                 com.saeropharm.game.score.MonthlyRankingCloser> closerProvider;
 
@@ -111,6 +113,25 @@ public class LocalDemoConfig implements WebMvcConfigurer {
             var closer = closerProvider.getObject();
             String month = java.time.YearMonth.now(java.time.ZoneId.of("Asia/Seoul")).toString();
             return Map.of("month", month, "created", closer.close(SITE, month));
+        }
+
+        /** 시연용 샘플 랭킹: 가상의 약국 6곳의 친구 잡기·알약 합치기·도감 기록을 이번 주·이번 달·전체에 넣는다. */
+        @PostMapping("/demo/sample-ranking")
+        Map<String, Object> sampleRanking() {
+            String[][] pharmacies = {
+                {"demo-sample-1", "행복*약국"}, {"demo-sample-2", "우리**약국"}, {"demo-sample-3", "새봄*약국"},
+                {"demo-sample-4", "온누리**약국"}, {"demo-sample-5", "푸른*약국"}, {"demo-sample-6", "건강한**약국"},
+            };
+            int[] catchScores = {520, 470, 430, 360, 300, 240};
+            int[] mergeScores = {640, 410, 380, 290, 220, 150};
+            int[] collection = {14, 11, 9, 8, 6, 4};
+            for (int i = 0; i < pharmacies.length; i++) {
+                long id = members.upsert(SITE, pharmacies[i][0], pharmacies[i][1], false).id();
+                ranking.record(SITE, id, com.saeropharm.game.ranking.RankingService.CATCH, catchScores[i]);
+                ranking.record(SITE, id, com.saeropharm.game.ranking.RankingService.MERGE, mergeScores[i]);
+                ranking.record(SITE, id, com.saeropharm.game.ranking.RankingService.COLLECTION, collection[i]);
+            }
+            return Map.of("added", pharmacies.length);
         }
 
         /** 이 회원의 게임 기록을 모두 지운다(출석 기회는 다음 게임 실행 때 다시 생긴다). */

@@ -188,6 +188,19 @@ class ScoreGameFlowTest {
     }
 
     @Test
+    void playRankings_includeMonthlyPrizeLabels_onlyForActiveRules() throws Exception {
+        jdbc.update("insert into reward_rule (site_id, reward_code, label, active) values (?,?,?,TRUE)",
+                TestSites.SITE, "RANK_MONTHLY_1", "1위 · 5,000P");
+        jdbc.update("insert into reward_rule (site_id, reward_code, label, active) values (?,?,?,FALSE)",
+                TestSites.SITE, "RANK_MONTHLY_2", "2위 · 3,000P");
+        mvc.perform(get("/api/play/rankings?metric=CATCH&period=MONTH").header("Authorization", "Bearer " + play))
+                .andExpect(jsonPath("$.prizes.length()").value(1))
+                .andExpect(jsonPath("$.prizes[0]").value("1위 · 5,000P"));
+        mvc.perform(get("/api/play/rankings?metric=MERGE&period=MONTH").header("Authorization", "Bearer " + play))
+                .andExpect(jsonPath("$.prizes.length()").value(0));
+    }
+
+    @Test
     void unknownGame_404() throws Exception {
         mvc.perform(post("/api/play/games/tetris/start").header("Authorization", "Bearer " + play))
                 .andExpect(status().isNotFound());

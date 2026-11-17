@@ -31,6 +31,7 @@
     <button id="d-chance">기회·판수 충전</button>
     <button id="d-fast" class="sub">빠른 모드 켜기</button>
     <button id="d-reset" class="sub">처음부터 다시</button>
+    <button id="d-sample" class="sub">샘플 랭킹 채우기</button>
     <button id="d-close" class="sub">월간 랭킹 확정</button>
 </div>
 <div id="log">캐릭터 버튼을 누르면 게임이 열려요.</div>
@@ -66,6 +67,10 @@
     document.getElementById('d-reset').onclick = async () => {
         await post('/demo/reset');
         log('기록을 지웠어요. 게임을 열면 출석 기회부터 다시 시작해요.');
+    };
+    document.getElementById('d-sample').onclick = async () => {
+        await post('/demo/sample-ranking');
+        log('가상의 약국 6곳의 기록을 랭킹에 넣었어요. 게임을 다시 열면 보여요.');
     };
     document.getElementById('d-close').onclick = async () => {
         const r = await post('/demo/close-month');

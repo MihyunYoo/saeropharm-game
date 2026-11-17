@@ -1,5 +1,6 @@
+import { art, daysLeftInMonth, num } from '../art';
 import { clear, el } from '../dom';
-import type { Me, ScoreGameKey } from '../types';
+import type { Me, Rankings, ScoreGameKey } from '../types';
 
 export interface HomeHandlers {
   onDraw: () => void;
@@ -9,76 +10,118 @@ export interface HomeHandlers {
   onClose: () => void;
 }
 
-const GAMES: { key: ScoreGameKey; title: string; desc: string; icon: string }[] = [
-  { key: 'catch', title: '친구 잡기', desc: '30초 동안 튀어나오는 친구를 잡아요. 황금 친구를 잡으면 뽑기 +1!', icon: 'mole' },
-  { key: 'merge', title: '알약 합치기', desc: '같은 알약끼리 합쳐서 새로 캡슐을 만들어요.', icon: 'pill' },
-];
-
-export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers) {
+/**
+ * 게임 홈(기획안 SB-03). 위: 약국명·닫기, 오늘 남은 기회. 가운데: 게임 카드.
+ * 그 아래 월간 랭킹 카드(1~3위·내 순위·보상)를 크게 보여 주고, 도감판, 하단 메뉴 순.
+ */
+export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: Rankings | null = null) {
   clear(root);
   const canDraw = me.remaining > 0;
+  const catchLeft = me.games?.catch?.playsLeft ?? 0;
+  const mergeLeft = me.games?.merge?.playsLeft ?? 0;
 
-  const header = el('header', { className: 'top' },
-    el('span', { className: 'chip name' }, me.displayName),
-    el('button', { className: 'icon-btn', 'data-action': 'close', 'aria-label': '닫기' }, '✕'));
-  header.querySelector('[data-action="close"]')!.addEventListener('click', h.onClose);
+  const close = el('button', { className: 'icon-btn', 'data-action': 'close', 'aria-label': '닫기' }, '✕');
+  close.addEventListener('click', h.onClose);
+  const header = el('header', { className: 'top' }, el('span', { className: 'chip name' }, me.displayName), close);
 
-  const status = el('div', { className: 'status' },
-    el('span', { className: 'chip accent' }, `오늘 뽑기 ${me.remaining}`));
+  const status = el('div', { className: 'status-row' },
+    el('span', { className: 'chip accent' }, `오늘 뽑기 ${me.remaining}`),
+    el('span', { className: 'chip' }, `친구 잡기 ${catchLeft}판`),
+    el('span', { className: 'chip' }, `알약 ${mergeLeft}판`));
 
-  const drawCard = el('section', { className: 'game-card' },
-    el('div', { className: 'mini-machine', 'aria-hidden': 'true' }),
-    el('h2', {}, '새로팜 뽑기'),
-    el('button', { className: 'cta', 'data-action': 'draw', disabled: !canDraw }, canDraw ? '뽑으러 가기' : '오늘은 끝!'));
-  if (!canDraw) {
-    drawCard.append(el('p', { className: 'hint' },
-      '내일 또 만나요 · 내일 첫 접속(출석), 추천 상품 둘러보기, 황금 친구로 기회를 얻을 수 있어요.'));
-  }
-  drawCard.querySelector('[data-action="draw"]')!.addEventListener('click', () => {
-    if (canDraw) {
-      h.onDraw();
-    }
+  const drawCard = el('button', { className: 'game-tile green', 'data-action': 'draw', disabled: !canDraw },
+    art('machine'),
+    el('b', {}, '새로팜 뽑기'),
+    el('small', {}, canDraw ? `꽝 없이 매번 1개 · ${me.remaining}회 남음` : '내일 또 만나요'));
+  drawCard.addEventListener('click', () => {
+    if (canDraw) h.onDraw();
   });
 
-  const minis = el('section', { className: 'mini-games' });
-  for (const g of GAMES) {
-    const info = me.games?.[g.key];
-    const left = info?.playsLeft ?? 0;
-    const card = el('button', { className: 'mini-game', 'data-game': g.key, disabled: left <= 0 },
-      el('span', { className: `mini-icon ${g.icon}`, 'aria-hidden': 'true' }),
-      el('span', { className: 'mini-text' },
-        el('b', {}, g.title),
-        el('small', {}, g.desc)),
-      el('span', { className: left > 0 ? 'chip accent' : 'chip' }, left > 0 ? `${left}판 남음` : '내일 또!'));
-    card.addEventListener('click', () => {
-      if (left > 0) {
-        h.onPlay(g.key);
-      }
-    });
-    minis.append(card);
-  }
+  const catchCard = el('button', { className: 'game-tile', 'data-game': 'catch', disabled: catchLeft <= 0 },
+    art('mole'),
+    el('b', {}, '친구 잡기'),
+    el('small', {}, catchLeft > 0 ? `30초 · ${catchLeft}판 남음` : '내일 또!'));
+  catchCard.addEventListener('click', () => {
+    if (catchLeft > 0) h.onPlay('catch');
+  });
 
+  const mergeCard = el('button', { className: 'game-tile wide', 'data-game': 'merge', disabled: mergeLeft <= 0 },
+    art('pills'),
+    el('span', { className: 'tile-text' },
+      el('b', {}, '알약 합치기'),
+      el('small', {}, '같은 알약끼리 합쳐 새로 캡슐까지!'),
+      el('span', { className: mergeLeft > 0 ? 'chip accent' : 'chip' }, mergeLeft > 0 ? `${mergeLeft}판 남음` : '내일 또!')));
+  mergeCard.addEventListener('click', () => {
+    if (mergeLeft > 0) h.onPlay('merge');
+  });
+
+  const games = el('section', { className: 'game-grid' }, drawCard, catchCard, mergeCard);
+
+  root.append(header, status, games, rankingCard(ranking, h.onRankings), boardsSection(me, h));
+
+  const r = me.guide.rates;
+  const guide = el('details', { className: 'guide', id: 'guide' },
+    el('summary', {}, '이용 안내'),
+    el('p', {}, `뽑기는 꽝 없이 매번 인형 하나를 받아요. 등급 확률: 일반 ${r.common}% · 희귀 ${r.rare}% · 전설 ${r.legend}%`),
+    el('p', {}, '친구 잡기·알약 합치기는 하루 정해진 판수만큼 할 수 있어요. 도중에 나가면 그 판은 무효이고 판수는 줄지 않아요.'),
+    el('p', {}, '월간 랭킹은 친구 잡기 이번 달 최고 점수로 정해요.'),
+    el('p', {}, '남은 기회는 다음 날로 넘어가지 않습니다.'),
+    el('p', {}, '게임 보상의 지급 여부와 내용은 이용 중인 사이트의 정책을 따릅니다.'));
+
+  const menu = el('nav', { className: 'bottom-menu' });
+  const items: [string, () => void][] = [
+    ['도감', () => root.querySelector('.boards')?.scrollIntoView({ behavior: 'smooth' })],
+    ['랭킹', h.onRankings],
+    ['안내', () => {
+      guide.open = true;
+      guide.scrollIntoView({ behavior: 'smooth' });
+    }],
+  ];
+  for (const [label, fn] of items) {
+    const b = el('button', { 'data-menu': label }, label);
+    b.addEventListener('click', fn);
+    menu.append(b);
+  }
+  root.append(guide, menu);
+}
+
+/** 월간 랭킹 카드: 남은 기간, 보상, 1~3위, 내 순위. 홈에서 랭킹이 바로 보이게 한다. */
+function rankingCard(ranking: Rankings | null, onOpen: () => void): HTMLElement {
+  const now = new Date();
+  const card = el('button', { className: 'rank-card', 'data-action': 'rankings' },
+    el('span', { className: 'rank-card-title' }, `${now.getMonth() + 1}월 친구 잡기 랭킹 · D-${daysLeftInMonth(now)}`));
+  if (ranking?.prizes && ranking.prizes.length > 0) {
+    card.append(el('span', { className: 'prize-pill' }, ranking.prizes.join(' · ')));
+  }
+  const top = el('ol', { className: 'mini-podium' });
+  const rows = ranking?.items.slice(0, 3) ?? [];
+  if (rows.length === 0) {
+    top.append(el('li', { className: 'empty' }, '아직 기록이 없어요. 첫 1위에 도전해 보세요!'));
+  }
+  for (const row of rows) {
+    top.append(el('li', { className: `place-${row.rank}` },
+      el('span', { className: 'medal' }, `${row.rank}`),
+      el('span', { className: 'who' }, row.displayName),
+      el('b', {}, `${num(row.score)}점`)));
+  }
+  card.append(top,
+    el('span', { className: 'my-line' },
+      ranking?.me ? `내 순위 ${ranking.me.rank}위 · ${num(ranking.me.score)}점` : '내 기록 없음 · 친구 잡기로 참여해요',
+      el('span', { className: 'go' }, '전체 랭킹 ›')));
+  card.addEventListener('click', onOpen);
+  return card;
+}
+
+function boardsSection(me: Me, h: HomeHandlers): HTMLElement {
   const boards = el('section', { className: 'boards' }, el('h3', {}, '도감판'));
   for (const b of me.boards) {
     const tab = el('button', { className: b.id === me.activeBoardId ? 'board-tab active' : 'board-tab', 'data-board': b.id },
       el('b', {}, b.name),
+      el('span', { className: 'progress' }, el('span', { className: 'bar', style: `width:${Math.round((b.owned / 9) * 100)}%` })),
       el('span', {}, `${b.owned}/9`),
       b.bingoLines.length > 0 ? el('span', { className: 'bingo-badge' }, `빙고 ${b.bingoLines.length}`) : null);
     tab.addEventListener('click', () => h.onOpenBoard(b.id));
     boards.append(tab);
   }
-
-  const rankingBtn = el('button', { className: 'link-btn', 'data-action': 'rankings' }, '랭킹 보기');
-  rankingBtn.addEventListener('click', h.onRankings);
-
-  const r = me.guide.rates;
-  const guide = el('details', { className: 'guide' },
-    el('summary', {}, '이용 안내'),
-    el('p', {}, `뽑기 등급 확률: 일반 ${r.common}% · 희귀 ${r.rare}% · 전설 ${r.legend}%`),
-    el('p', {}, '친구 잡기·알약 합치기는 하루 정해진 판수만큼 할 수 있어요. 도중에 나가면 그 판은 무효이고 판수는 줄지 않아요.'),
-    el('p', {}, '월간 랭킹은 친구 잡기 최고 점수로 정해요.'),
-    el('p', {}, '남은 기회는 다음 날로 넘어가지 않습니다.'),
-    el('p', {}, '게임 보상의 지급 여부와 내용은 이용 중인 사이트의 정책을 따릅니다.'));
-
-  root.append(header, status, drawCard, minis, boards, rankingBtn, guide);
+  return boards;
 }

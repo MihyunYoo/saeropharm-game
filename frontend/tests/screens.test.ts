@@ -63,6 +63,21 @@ describe('홈 화면', () => {
     expect(mergeBtn.disabled).toBe(true);
   });
 
+  it('홈에 월간 랭킹 카드(1~3위·내 순위·보상)가 보이고 누르면 랭킹으로 간다', () => {
+    const onRankings = vi.fn();
+    renderHome(mount(), me(1), { onDraw: vi.fn(), onPlay: vi.fn(), onOpenBoard: vi.fn(), onRankings, onClose: vi.fn() }, {
+      items: [{ rank: 1, displayName: '행복*약국', score: 990 }],
+      me: { rank: 5, displayName: '새로*약국', score: 120 },
+      prizes: ['1위 마일리지 5,000P'],
+    });
+    const card = root.querySelector('.rank-card') as HTMLButtonElement;
+    expect(card.textContent).toContain('행복*약국');
+    expect(card.textContent).toContain('내 순위 5위');
+    expect(card.textContent).toContain('1위 마일리지 5,000P');
+    card.click();
+    expect(onRankings).toHaveBeenCalledOnce();
+  });
+
   it('사용자 문자열은 HTML로 해석하지 않는다', () => {
     const evil = { ...me(1), displayName: '<img src=x onerror=alert(1)>' };
     renderHome(mount(), evil, { onDraw: vi.fn(), onPlay: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });

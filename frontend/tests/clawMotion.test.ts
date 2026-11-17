@@ -32,3 +32,22 @@ describe('clawMotion', () => {
     expect(a).not.toBe(b);
   });
 });
+
+describe('집게 연출', () => {
+  it('내려갈 때 벌어지고, 집을 때 오므리고, 들고 갈 때는 닫혀 있고, 출구에서 다시 벌린다', async () => {
+    const { armSpread } = await import('../src/play/claw/clawMotion');
+    expect(armSpread('lower', 1)).toBe(1);
+    expect(armSpread('grab', 1)).toBe(0);
+    expect(armSpread('lift', 0.5)).toBe(0);
+    expect(armSpread('carry', 0.5)).toBe(0);
+    expect(armSpread('release', 1)).toBe(1);
+  });
+
+  it('집게 바로 아래의 가장 위쪽 캡슐을 집는다', async () => {
+    const { pickCapsule } = await import('../src/play/claw/clawMotion');
+    const caps = [{ x: 100, y: 300 }, { x: 110, y: 260 }, { x: 200, y: 240 }];
+    expect(pickCapsule(caps, 105)).toBe(1);
+    expect(pickCapsule(caps, 190)).toBe(2);
+    expect(pickCapsule(caps, 150)).toBe(1);
+  });
+});

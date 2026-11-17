@@ -22,13 +22,19 @@ export function startCatch(
   let raf = 0;
   let ended = false;
 
-  const scoreEl = el('b', { className: 'catch-score' }, '0');
+  const scoreEl = el('b', { className: 'score-pill' }, '0점');
+  const timerEl = el('b', { className: 'timer-pill' }, '⏱ 0:30');
   const timeBar = el('div', { className: 'time-fill' });
   const holes: HTMLButtonElement[] = [];
   const grid = el('div', { className: 'catch-grid' });
   for (let h = 0; h < 9; h++) {
     const btn = el('button', { className: 'hole', 'data-hole': h, 'aria-label': `구멍 ${h + 1}` },
-      el('span', { className: 'friend' }, el('span', { className: 'eye left' }), el('span', { className: 'eye right' })));
+      el('span', { className: 'pit' }),
+      el('span', { className: 'friend' },
+        el('span', { className: 'eye left' }), el('span', { className: 'eye right' }),
+        el('span', { className: 'cheek left' }), el('span', { className: 'cheek right' }),
+        el('span', { className: 'mouth' })),
+      el('span', { className: 'mound' }));
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       whack(h);
@@ -38,10 +44,15 @@ export function startCatch(
   }
   const countdown = el('div', { className: 'countdown' }, '3');
   container.append(
-    el('div', { className: 'catch-hud' }, el('span', {}, '점수 '), scoreEl,
-      el('div', { className: 'time-bar' }, timeBar)),
-    el('div', { className: 'catch-board' }, grid, countdown),
-    el('p', { className: 'hint' }, `친구 +${POINTS.normal} · 황금 친구 +${POINTS.special} · 졸린 친구 -${POINTS.sleepyPenalty}`),
+    el('div', { className: 'catch-board' },
+      el('div', { className: 'catch-hud' }, timerEl, scoreEl),
+      el('div', { className: 'time-bar' }, timeBar),
+      grid, countdown,
+      el('p', { className: 'catch-tip' }, '친구를 눌러 잡으세요!')),
+    el('div', { className: 'legend' },
+      el('span', { className: 'lg normal' }, `친구 +${POINTS.normal}`),
+      el('span', { className: 'lg special' }, `황금 친구 +${POINTS.special}`),
+      el('span', { className: 'lg sleepy' }, `졸린 친구 −${POINTS.sleepyPenalty}`)),
   );
 
   function elapsed() {
@@ -59,7 +70,7 @@ export function startCatch(
       spawns[i].kind === 'sleepy' ? `-${POINTS.sleepyPenalty}` : `+${spawns[i].kind === 'special' ? POINTS.special : POINTS.normal}`);
     holes[h].append(pop);
     setTimeout(() => pop.remove(), 500);
-    scoreEl.textContent = String(score(tally(spawns, hit)));
+    scoreEl.textContent = `${score(tally(spawns, hit))}점`;
   }
 
   function frame() {
@@ -69,6 +80,8 @@ export function startCatch(
       return;
     }
     timeBar.style.width = `${Math.max(0, 100 - (t / CATCH_DURATION_MS) * 100)}%`;
+    const left = Math.max(0, Math.ceil((CATCH_DURATION_MS - t) / 1000));
+    timerEl.textContent = `⏱ 0:${String(left).padStart(2, '0')}`;
     for (let h = 0; h < 9; h++) {
       const i = visibleAt(spawns, hit, h, t);
       const kind = i >= 0 ? spawns[i].kind : '';

@@ -66,9 +66,9 @@ INSERT INTO reward_rule (site_id, reward_code, label, active) VALUES
  ('saeropharm', 'CLAW_LEGEND', '마일리지 적립', TRUE),
  ('saeropharm', 'BINGO_LINE', '반품무료배송쿠폰 1장', TRUE),
  ('saeropharm', 'BOARD_COMPLETE', '반품무료배송쿠폰 1장', TRUE),
- ('saeropharm', 'RANK_MONTHLY_1', '월간 랭킹 1위 · 마일리지 5,000P', TRUE),
- ('saeropharm', 'RANK_MONTHLY_2', '월간 랭킹 2위 · 마일리지 3,000P', TRUE),
- ('saeropharm', 'RANK_MONTHLY_3', '월간 랭킹 3위 · 마일리지 1,000P', TRUE);
+ ('saeropharm', 'RANK_MONTHLY_1', '1위 마일리지 5,000P', TRUE),
+ ('saeropharm', 'RANK_MONTHLY_2', '2위 마일리지 3,000P', TRUE),
+ ('saeropharm', 'RANK_MONTHLY_3', '3위 마일리지 1,000P', TRUE);
 
 DELETE FROM ad_creative WHERE site_id = 'saeropharm';
 INSERT INTO ad_creative (site_id, slot, title, subtitle, image_url, link_url, category, start_at, end_at, priority, active) VALUES

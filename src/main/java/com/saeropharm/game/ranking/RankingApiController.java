@@ -18,9 +18,11 @@ public class RankingApiController {
     }
 
     private final RankingService ranking;
+    private final com.saeropharm.game.reward.RewardMapper rewards;
 
-    public RankingApiController(RankingService ranking) {
+    public RankingApiController(RankingService ranking, com.saeropharm.game.reward.RewardMapper rewards) {
         this.ranking = ranking;
+        this.rewards = rewards;
     }
 
     @GetMapping("/v1/rankings")
@@ -46,6 +48,17 @@ public class RankingApiController {
         body.put("items", items);
         body.put("me", ranking.myRank(claims.siteId(), metric, period, claims.memberId())
                 .map(r -> new PublicRow(r.rank(), r.displayName(), r.score())).orElse(null));
+        // 월간 랭킹 보상 문구(사이트의 리워드 규칙이 켜져 있을 때만). 화면의 배너에 그대로 보여 준다.
+        List<String> prizes = new java.util.ArrayList<>();
+        if (RankingService.CATCH.equals(metric)) {
+            for (int i = 1; i <= 3; i++) {
+                var rule = rewards.findActiveRule(claims.siteId(), "RANK_MONTHLY_" + i);
+                if (rule != null) {
+                    prizes.add(rule.label());
+                }
+            }
+        }
+        body.put("prizes", prizes);
         return body;
     }
 }

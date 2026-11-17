@@ -32,17 +32,26 @@ const api = createApi({
 
 let me: Me | null = null;
 let rankingMetric = 'CATCH';
-let rankingPeriod = 'WEEK';
+let rankingPeriod = 'MONTH';
 
 async function home() {
-  me = await api.me();
+  // 홈에서 월간 랭킹이 바로 보이도록 함께 불러온다(실패해도 홈은 연다).
+  const [m, monthly] = await Promise.all([
+    api.me(),
+    api.rankings('CATCH', 'MONTH').catch(() => null),
+  ]);
+  me = m;
   renderHome(root, me, {
     onDraw: () => void claw(),
     onPlay: (game) => void playScoreGame(game),
     onOpenBoard: (id) => void board(id),
-    onRankings: () => void rankings(),
+    onRankings: () => {
+      rankingMetric = 'CATCH';
+      rankingPeriod = 'MONTH';
+      void rankings();
+    },
     onClose: () => post({ source: 'saero-game', type: 'close' }),
-  });
+  }, monthly);
 }
 
 async function claw() {
@@ -119,6 +128,7 @@ async function playScoreGame(game: ScoreGameKey) {
         onAgain: () => void playScoreGame(game),
         onRankings: () => {
           rankingMetric = game === 'catch' ? 'CATCH' : 'MERGE';
+          rankingPeriod = 'MONTH';
           void rankings();
         },
         onHome: () => void home(),
@@ -139,9 +149,9 @@ async function playScoreGame(game: ScoreGameKey) {
   } else {
     const { startMerge } = await import('./merge/mergeScene');
     const { TIERS } = await import('./merge/mergeRules');
-    const scoreEl = el('b', { className: 'catch-score' }, '0');
+    const scoreEl = el('b', { className: 'score-pill' }, '0점');
     const endBtn = el('button', { className: 'cta ghost', 'data-action': 'end' }, '여기서 끝내기');
-    stage.append(el('div', { className: 'catch-hud' }, el('span', {}, '점수 '), scoreEl));
+    stage.append(el('div', { className: 'catch-hud plain' }, el('span', { className: 'hud-label' }, '점수'), scoreEl));
     // 변신 단계: 10단계를 순서대로 보여 주고, 지금까지 만든 단계만 밝게 표시한다.
     const steps = TIERS.map((t, i) => el('li', { className: i === 0 ? 'tier reached' : 'tier', 'data-tier': i },
       el('span', { className: 'tier-img' }), el('small', {}, t.name)));
@@ -149,7 +159,7 @@ async function playScoreGame(game: ScoreGameKey) {
       el('h3', {}, '변신 단계'), el('ol', {}, ...steps));
     const handle = startMerge(stage, start.seed, {
       onScore: (t, reached) => {
-        scoreEl.textContent = String(t.score);
+        scoreEl.textContent = `${t.score}점`;
         steps.forEach((li, i) => li.classList.toggle('reached', i <= reached));
       },
       onDone: (t) => void done(t),

@@ -109,6 +109,9 @@ export interface RankingRow {
 export interface Rankings {
   items: RankingRow[];
   me: RankingRow | null;
+  /** 이번 달 친구 잡기 1~3위 보상 문구(사이트 리워드 규칙이 켜져 있을 때만) */
+  prizes?: string[];
+  period?: string;
 }
 
 export type ParentMessage =
