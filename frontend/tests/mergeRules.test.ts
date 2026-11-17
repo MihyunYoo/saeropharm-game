@@ -15,6 +15,14 @@ describe('알약 합치기 규칙', () => {
     expect(MERGE_POINTS).toHaveLength(TIERS.length);
   });
 
+  it('단계가 오를 때마다 가로와 세로가 모두 커진다(모양이 바뀌어도 작아 보이지 않게)', () => {
+    for (let i = 1; i < TIERS.length; i++) {
+      expect(TIERS[i].w, `${TIERS[i].name} 가로`).toBeGreaterThan(TIERS[i - 1].w);
+      expect(TIERS[i].h, `${TIERS[i].name} 세로`).toBeGreaterThanOrEqual(TIERS[i - 1].h);
+      expect(area(TIERS[i]) / area(TIERS[i - 1])).toBeGreaterThan(1.2);
+    }
+  });
+
   it('모양이 여러 가지다(원형·긴 알약·캡슐·약봉투·시럽병·알약병)', () => {
     expect(new Set(TIERS.map((t) => t.style)).size).toBe(TIERS.length);
     expect(TIERS.map((t) => t.style)).toEqual(expect.arrayContaining(['oval', 'capsule', 'sachet', 'syrup', 'jar']));

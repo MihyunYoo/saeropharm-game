@@ -90,6 +90,11 @@ async function claw() {
   });
 }
 
+/** 변신 단계 아이콘 크기: 몸체의 긴 변에 비례(가장 큰 단계 184px → 34px) */
+function tierIconPx(w: number, h: number): number {
+  return Math.round(12 + 22 * (Math.max(w, h) / 184));
+}
+
 const GAME_TITLE: Record<ScoreGameKey, string> = { catch: '친구 잡기', merge: '알약 합치기' };
 
 function gameError(error: unknown) {
@@ -157,7 +162,8 @@ async function playScoreGame(game: ScoreGameKey) {
     const endBtn = el('button', { className: 'cta ghost', 'data-action': 'end' }, '여기서 끝내기');
     // 변신 단계: 게임 중에도 보이도록 용기 위에 한 줄로 둔다. 지금까지 만든 단계는 밝게, 가장 높은 단계는 테두리로 강조.
     const steps = TIERS.map((t, i) => el('li', { className: i === 0 ? 'tier reached top' : 'tier', 'data-tier': i, title: t.name },
-      el('span', { className: 'tier-img' })));
+      // 아이콘도 실제 크기 비율대로 커지게(가장 작은 것 약 14px → 가장 큰 것 34px)
+      el('span', { className: 'tier-img', style: `width:${tierIconPx(t.w, t.h)}px;height:${tierIconPx(t.w, t.h)}px` })));
     const nowEl = el('span', { className: 'tier-now' });
     const showReached = (reached: number) => {
       steps.forEach((li, i) => {

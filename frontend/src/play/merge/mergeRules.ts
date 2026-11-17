@@ -20,17 +20,18 @@ export interface PillTier {
   colors: [number, number];
 }
 
+/** 단계가 오를 때마다 가로·세로가 모두 커진다(약 1.2~1.4배). 모양은 바뀌어도 "커진다"가 눈에 보이게. */
 export const TIERS: PillTier[] = [
-  { name: '미니 정제', style: 'tablet', shape: 'circle', w: 26, h: 26, corner: 0, colors: [0xffffff, 0xffffff] },
-  { name: '분할 정제', style: 'scored', shape: 'circle', w: 36, h: 36, corner: 0, colors: [0xf7a8c4, 0xf7a8c4] },
-  { name: '긴 정제', style: 'oval', shape: 'rect', w: 58, h: 30, corner: 15, colors: [0x9fd3f2, 0x9fd3f2] },
-  { name: '연질캡슐', style: 'softgel', shape: 'rect', w: 66, h: 40, corner: 20, colors: [0xffd45c, 0xf2b705] },
-  { name: '투톤 캡슐', style: 'capsule', shape: 'rect', w: 86, h: 38, corner: 19, colors: [0xe8584f, 0xfff4d1] },
-  { name: '발포정', style: 'fizz', shape: 'circle', w: 84, h: 84, corner: 0, colors: [0x9fe0b8, 0xd8f5e3] },
-  { name: '약봉투', style: 'sachet', shape: 'rect', w: 100, h: 86, corner: 10, colors: [0xffffff, 0x2e9479] },
-  { name: '시럽병', style: 'syrup', shape: 'rect', w: 82, h: 122, corner: 16, colors: [0xc0612b, 0xf3e3c3] },
-  { name: '알약병', style: 'jar', shape: 'rect', w: 118, h: 128, corner: 18, colors: [0xf0a33a, 0xffffff] },
-  { name: '새로 캡슐', style: 'gold', shape: 'rect', w: 176, h: 100, corner: 50, colors: [0xffcf4a, 0xf2b705] },
+  { name: '미니 정제', style: 'tablet', shape: 'circle', w: 24, h: 24, corner: 0, colors: [0xffffff, 0xffffff] },
+  { name: '분할 정제', style: 'scored', shape: 'circle', w: 32, h: 32, corner: 0, colors: [0xf7a8c4, 0xf7a8c4] },
+  { name: '긴 정제', style: 'oval', shape: 'rect', w: 46, h: 34, corner: 17, colors: [0x9fd3f2, 0x9fd3f2] },
+  { name: '연질캡슐', style: 'softgel', shape: 'rect', w: 56, h: 42, corner: 21, colors: [0xffd45c, 0xf2b705] },
+  { name: '투톤 캡슐', style: 'capsule', shape: 'rect', w: 70, h: 48, corner: 24, colors: [0xe8584f, 0xfff4d1] },
+  { name: '발포정', style: 'fizz', shape: 'circle', w: 76, h: 76, corner: 0, colors: [0x9fe0b8, 0xd8f5e3] },
+  { name: '약봉투', style: 'sachet', shape: 'rect', w: 94, h: 84, corner: 10, colors: [0xffffff, 0x2e9479] },
+  { name: '시럽병', style: 'syrup', shape: 'rect', w: 104, h: 116, corner: 16, colors: [0xc0612b, 0xf3e3c3] },
+  { name: '알약병', style: 'jar', shape: 'rect', w: 128, h: 140, corner: 18, colors: [0xf0a33a, 0xffffff] },
+  { name: '새로 캡슐', style: 'gold', shape: 'rect', w: 184, h: 144, corner: 72, colors: [0xffcf4a, 0xf2b705] },
 ];
 
 /** 인덱스 = 새로 만들어진 단계. 0단계는 떨어뜨리기만 하므로 0점. */
