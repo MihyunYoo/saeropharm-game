@@ -135,10 +135,12 @@ export function startClaw(
       a.lineStyle(6, 0x6e7e79, 1).lineBetween(0, 10, 0, 36);
     }
 
-    private badge(x: number, y: number, text: string, bg: string) {
+    /** 배경 없이 글자만: 색 글자에 흰 테두리와 옅은 그림자를 둘러 어떤 배경 위에서도 읽히게 한다. */
+    private badge(x: number, y: number, text: string, color: string) {
       const t = this.add.text(x, y, text, {
-        fontSize: '20px', fontStyle: '900', color: '#FFFDF8', backgroundColor: bg, padding: { x: 12, y: 5 },
+        fontSize: '26px', fontStyle: '900', color, stroke: '#FFFDF8', strokeThickness: 6,
         fontFamily: 'sans-serif',
+        shadow: { offsetX: 0, offsetY: 2, color: 'rgba(23,48,42,0.35)', blur: 3, stroke: true, fill: false },
       }).setOrigin(0.5).setScale(0.4).setDepth(10);
       this.tweens.add({ targets: t, scale: 1, duration: 180, ease: 'Back.Out' });
       this.tweens.add({ targets: t, alpha: 0, y: y - 18, delay: 900, duration: 300, onComplete: () => t.destroy() });

@@ -1,6 +1,7 @@
 import './styles.css';
 import { ApiError, createApi } from './api';
 import { handleAdClick } from './actions';
+import { helpToggle } from './help';
 import { newRequestId } from './claw/clawMotion';
 import { clear, el } from './dom';
 import { renderBoard } from './screens/board';
@@ -58,8 +59,9 @@ async function claw() {
   const { startClaw } = await import('./claw/clawScene');
   clear(root);
   const back = el('button', { className: 'icon-btn', 'aria-label': '뒤로' }, '←');
-  root.append(el('header', { className: 'top' }, back, el('h2', {}, '새로팜 뽑기'),
-    el('span', { className: 'chip accent' }, `남은 기회 ${me?.remaining ?? 0}`)));
+  const [clawHelp, clawHelpPanel] = helpToggle('claw', me);
+  root.append(el('header', { className: 'top' }, back, el('div', { className: 'title-row' }, el('h2', {}, '새로팜 뽑기'), clawHelp),
+    el('span', { className: 'chip accent' }, `남은 기회 ${me?.remaining ?? 0}`)), clawHelpPanel);
   const stage = el('div', { className: 'claw-stage' });
   root.append(stage);
   let cleanup: (() => void) | null = null;
@@ -113,10 +115,12 @@ async function playScoreGame(game: ScoreGameKey) {
   }
   clear(root);
   const back = el('button', { className: 'icon-btn', 'aria-label': '그만두기' }, '←');
-  const header = el('header', { className: 'top' }, back, el('h2', {}, GAME_TITLE[game]),
+  const [helpBtn, helpPanel] = helpToggle(game, me);
+  const header = el('header', { className: 'top' }, back,
+    el('div', { className: 'title-row' }, el('h2', {}, GAME_TITLE[game]), helpBtn),
     el('span', { className: 'chip accent' }, `${start.playsLeft}판 남음`));
   const stage = el('div', { className: `${game}-stage game-stage` });
-  root.append(header, stage);
+  root.append(header, helpPanel, stage);
 
   let stop: () => void = () => {};
   const done = async (summary: FinishSummary) => {
@@ -151,16 +155,27 @@ async function playScoreGame(game: ScoreGameKey) {
     const { TIERS } = await import('./merge/mergeRules');
     const scoreEl = el('b', { className: 'score-pill' }, '0점');
     const endBtn = el('button', { className: 'cta ghost', 'data-action': 'end' }, '여기서 끝내기');
-    stage.append(el('div', { className: 'catch-hud plain' }, el('span', { className: 'hud-label' }, '점수'), scoreEl));
-    // 변신 단계: 10단계를 순서대로 보여 주고, 지금까지 만든 단계만 밝게 표시한다.
-    const steps = TIERS.map((t, i) => el('li', { className: i === 0 ? 'tier reached' : 'tier', 'data-tier': i },
-      el('span', { className: 'tier-img' }), el('small', {}, t.name)));
-    const strip = el('section', { className: 'tier-strip' },
-      el('h3', {}, '변신 단계'), el('ol', {}, ...steps));
+    // 변신 단계: 게임 중에도 보이도록 용기 위에 한 줄로 둔다. 지금까지 만든 단계는 밝게, 가장 높은 단계는 테두리로 강조.
+    const steps = TIERS.map((t, i) => el('li', { className: i === 0 ? 'tier reached top' : 'tier', 'data-tier': i, title: t.name },
+      el('span', { className: 'tier-img' })));
+    const nowEl = el('span', { className: 'tier-now' });
+    const showReached = (reached: number) => {
+      steps.forEach((li, i) => {
+        li.classList.toggle('reached', i <= reached);
+        li.classList.toggle('top', i === reached);
+      });
+      nowEl.textContent = '';
+      nowEl.append('지금 ', el('b', {}, TIERS[reached].name),
+        reached < TIERS.length - 1 ? ` → 다음 ${TIERS[reached + 1].name}` : ' · 최종 단계!');
+    };
+    showReached(0);
+    stage.append(
+      el('div', { className: 'catch-hud plain' }, el('span', { className: 'hud-label' }, '점수'), scoreEl, nowEl),
+      el('section', { className: 'tier-strip', 'aria-label': '변신 단계' }, el('ol', {}, ...steps)));
     const handle = startMerge(stage, start.seed, {
       onScore: (t, reached) => {
         scoreEl.textContent = `${t.score}점`;
-        steps.forEach((li, i) => li.classList.toggle('reached', i <= reached));
+        showReached(reached);
       },
       onDone: (t) => void done(t),
       onTextures: (images) => steps.forEach((li, i) => {
@@ -168,7 +183,7 @@ async function playScoreGame(game: ScoreGameKey) {
         li.querySelector('.tier-img')!.append(img);
       }),
     });
-    stage.append(endBtn, el('p', { className: 'hint' }, '같은 모양끼리 닿으면 다음 단계로 변신해요. 멈춘 알약이 주황색 선을 2초 넘게 넘으면 끝나요.'), strip);
+    stage.append(endBtn, el('p', { className: 'hint' }, '같은 모양끼리 닿으면 다음 단계로 변신해요. 멈춘 알약이 주황색 선을 2초 넘게 넘으면 끝나요.'));
     endBtn.addEventListener('click', () => handle.end());
     stop = handle.stop;
   }
