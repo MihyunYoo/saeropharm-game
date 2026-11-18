@@ -44,5 +44,25 @@ public interface DrawMapper {
     void insertPity(@Param("memberId") long memberId, @Param("boardId") long boardId,
                     @Param("dupStreak") int dupStreak, @Param("sinceRare") int sinceRare);
 
+    /** 뽑기 후보 입력용 */
+    class NewOffer {
+        public Long id;
+        public long memberId;
+        public long boardId;
+        public String cells;
+        public java.time.Instant createdAt;
+    }
+
+    record OfferRow(long id, long memberId, long boardId, String cells, java.time.Instant createdAt, boolean used) {
+    }
+
+    @Options(useGeneratedKeys = true, keyProperty = "id", keyColumn = "id")
+    void insertOffer(NewOffer offer);
+
+    OfferRow findOffer(@Param("id") long id);
+
+    /** 아직 안 쓴 후보만 사용 처리. 1이면 성공 */
+    int useOffer(@Param("id") long id);
+
     java.time.Instant lastDrawAt(@Param("memberId") long memberId);
 }

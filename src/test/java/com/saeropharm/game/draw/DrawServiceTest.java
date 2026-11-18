@@ -129,4 +129,52 @@ class DrawServiceTest {
         assertThat(r.adCard().linkUrl()).isEqualTo("https://shop/p/1");
         assertThat(jdbc.queryForObject("select impressions from ad_stat", Integer.class)).isEqualTo(1);
     }
+
+    @Test
+    void offer_thenPick_resultIsTheChosenCapsule_andConsumesChance() {
+        DrawService.OfferView offer = draws.offer(member.id());
+        assertThat(offer.capsules()).hasSize(DrawService.OFFER_SIZE);
+        assertThat(offer.remaining()).isEqualTo(1);
+        DrawService.CapsuleView chosen = offer.capsules().get(3);
+        DrawResult r = draws.draw(member.id(), "req-offer-0001", offer.offerId(), 3);
+        assertThat(r.cell().position()).isEqualTo(chosen.position());
+        assertThat(r.isNew()).isEqualTo(chosen.isNew());
+        assertThat(r.remaining()).isZero();
+    }
+
+    @Test
+    void offer_cannotBeUsedTwice() {
+        chances.grant(member.id(), TestSites.SITE, ChanceService.BROWSE, null);
+        DrawService.OfferView offer = draws.offer(member.id());
+        draws.draw(member.id(), "req-offer-0002", offer.offerId(), 0);
+        assertThatThrownBy(() -> draws.draw(member.id(), "req-offer-0003", offer.offerId(), 1))
+                .isInstanceOf(ApiException.class).extracting("code").isEqualTo("OFFER_STALE");
+    }
+
+    @Test
+    void offer_ofAnotherMember_notFound_andBadPick_400() {
+        Member other = members.upsert(TestSites.SITE, "u-other", "약국2", false);
+        chances.grantAttendanceIfFirst(other.id(), TestSites.SITE);
+        DrawService.OfferView theirs = draws.offer(other.id());
+        assertThatThrownBy(() -> draws.draw(member.id(), "req-offer-0004", theirs.offerId(), 0))
+                .isInstanceOf(ApiException.class).extracting("code").isEqualTo("OFFER_NOT_FOUND");
+        DrawService.OfferView mine = draws.offer(member.id());
+        assertThatThrownBy(() -> draws.draw(member.id(), "req-offer-0005", mine.offerId(), 15))
+                .isInstanceOf(ApiException.class).extracting("code").isEqualTo("VALIDATION");
+    }
+
+    @Test
+    void offer_expiresAfterTtl() {
+        DrawService.OfferView offer = draws.offer(member.id());
+        clock.advance(DrawService.OFFER_TTL.plusSeconds(1));
+        assertThatThrownBy(() -> draws.draw(member.id(), "req-offer-0006", offer.offerId(), 0))
+                .isInstanceOf(ApiException.class).extracting("code").isEqualTo("OFFER_STALE");
+    }
+
+    @Test
+    void offer_withoutChance_409() {
+        draws.draw(member.id(), "req-offer-0007");
+        assertThatThrownBy(() -> draws.offer(member.id()))
+                .isInstanceOf(ApiException.class).extracting("code").isEqualTo("NO_CHANCE");
+    }
 }

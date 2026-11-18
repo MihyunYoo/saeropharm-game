@@ -123,4 +123,59 @@ class DrawEngineTest {
         assertThat(r.medianDaysToFirstBingo()).isBetween(5.0, 10.0);
         assertThat(r.medianDaysToComplete()).isBetween(17.0, 25.0);
     }
+
+    @Test
+    void offer_hasAtMostOneNewCell_andNoDecoyAboveBestRarity() {
+        // 일반 칸 일부만 보유: 후보 중 새 칸은 최대 1개, 미끼는 보유 칸이고 최선의 결과보다 등급이 높지 않다
+        List<CellView> cells = board(true, false, true, true, false, true, false, false, true);
+        for (long seed = 0; seed < 300; seed++) {
+            List<CellView> offer = new DrawEngine(new SplittableRandom(seed))
+                    .offer(new DrawInput(cells, PityState.ZERO, DEFAULTS), 5);
+            assertThat(offer).hasSize(5);
+            long newCount = offer.stream().filter(c -> !c.owned()).map(CellView::cellId).distinct().count();
+            assertThat(newCount).isLessThanOrEqualTo(1);
+            int maxRarity = offer.stream().mapToInt(c -> c.rarity().ordinal()).max().orElseThrow();
+            long atMax = offer.stream().filter(c -> c.rarity().ordinal() == maxRarity).map(CellView::cellId).distinct().count();
+            // 가장 높은 등급은 최선의 결과 하나뿐이거나, 같은 등급의 보유 미끼
+            assertThat(atMax).isGreaterThanOrEqualTo(1);
+            offer.stream().filter(c -> !c.owned()).forEach(c -> assertThat(c.rarity().ordinal()).isEqualTo(maxRarity));
+        }
+    }
+
+    @Test
+    void offer_newCellRate_matchesSingleDraw() {
+        // 후보에 새 칸이 들어 있을 확률 = 예전 한 번 뽑기의 새 칸 확률(밸런스 유지)
+        List<CellView> cells = board(true, true, true, true, false, true, true, false, true);
+        int runs = 20000;
+        int offerHasNew = 0;
+        int drawIsNew = 0;
+        SplittableRandom root = new SplittableRandom(7);
+        for (int i = 0; i < runs; i++) {
+            DrawInput in = new DrawInput(cells, PityState.ZERO, DEFAULTS);
+            if (new DrawEngine(root.split()).offer(in, 5).stream().anyMatch(c -> !c.owned())) {
+                offerHasNew++;
+            }
+            if (new DrawEngine(root.split()).draw(in).isNew()) {
+                drawIsNew++;
+            }
+        }
+        assertThat((double) offerHasNew / runs).isCloseTo((double) drawIsNew / runs, within(0.02));
+    }
+
+    @Test
+    void offer_dupPity_alwaysContainsNewCell() {
+        List<CellView> cells = board(true, true, true, true, true, true, true, true, false);
+        for (long seed = 0; seed < 100; seed++) {
+            List<CellView> offer = new DrawEngine(new SplittableRandom(seed))
+                    .offer(new DrawInput(cells, new PityState(DUP_PITY, 0), DEFAULTS), 5);
+            assertThat(offer).anyMatch(c -> c.position() == 8);
+        }
+    }
+
+    @Test
+    void offer_onEmptyBoard_showsVariety() {
+        List<CellView> offer = new DrawEngine(new SplittableRandom(3))
+                .offer(new DrawInput(board(), PityState.ZERO, DEFAULTS), 5);
+        assertThat(offer.stream().map(CellView::cellId).distinct().count()).isGreaterThan(1);
+    }
 }

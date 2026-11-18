@@ -69,7 +69,40 @@ async function claw() {
     cleanup?.();
     void home();
   });
-  cleanup = startClaw(stage, () => api.draw(newRequestId()), (result) => {
+  const fail = (error: unknown) => {
+    cleanup?.();
+    if (error instanceof ApiError && error.code === 'NO_CHANCE') {
+      showMessage('오늘 기회를 다 썼어요', '내일 또 만나요!');
+    } else if (error instanceof ApiError && error.code === 'SITE_CLOSED') {
+      showMessage('아직 오픈 전이에요', '조금만 기다려 주세요.');
+    } else if (error instanceof ApiError && error.code === 'OFFER_STALE') {
+      void claw(); // 캡슐이 바뀌었으면(오래 열어 둠 등) 새 캡슐로 다시
+    } else if (!(error instanceof ApiError && error.status === 401)) {
+      showMessage('잠시 문제가 생겼어요', '잠시 후 다시 시도해 주세요.');
+    }
+  };
+  // 서버가 확률표로 정한 보이는 캡슐 후보를 먼저 받는다(기회는 누를 때 차감)
+  let offer;
+  try {
+    offer = await api.drawOffer();
+  } catch (e) {
+    fail(e);
+    return;
+  }
+  const activeBoard = me?.boards.find((b) => b.id === offer.boardId);
+  if (activeBoard) {
+    stage.append(el('p', { className: 'claw-board' }, '도전 중인 도감판 ', el('b', {}, activeBoard.name),
+      ` · ${activeBoard.owned}/9 · NEW 캡슐을 노려 보세요`));
+  }
+  const offerId = offer.offerId;
+  const aimLine = el('p', { className: 'claw-aim' }, ' ');
+  const showAim = (c: { name: string; rarity: string; isNew: boolean }) => {
+    aimLine.textContent = '';
+    aimLine.append('조준 ', el('b', {}, c.name),
+      c.rarity !== 'COMMON' ? el('span', { className: `rarity-pill ${c.rarity.toLowerCase()}` }, c.rarity === 'RARE' ? '희귀' : '전설') : '',
+      c.isNew ? el('span', { className: 'chip accent' }, 'NEW') : el('span', { className: 'chip' }, '보유 중'));
+  };
+  cleanup = startClaw(stage, offer.capsules, (pick) => api.draw(newRequestId(), offerId, pick), (result) => {
     cleanup?.();
     result.rewards.forEach((r) => post({ source: 'saero-game', type: 'reward', code: r.code, label: r.label }));
     renderResult(root, result, {
@@ -78,16 +111,8 @@ async function claw() {
       onAgain: () => void claw(),
       onHome: () => void home(),
     });
-  }, (error) => {
-    cleanup?.();
-    if (error instanceof ApiError && error.code === 'NO_CHANCE') {
-      showMessage('오늘 기회를 다 썼어요', '내일 또 만나요!');
-    } else if (error instanceof ApiError && error.code === 'SITE_CLOSED') {
-      showMessage('아직 오픈 전이에요', '조금만 기다려 주세요.');
-    } else if (!(error instanceof ApiError && error.status === 401)) {
-      showMessage('잠시 문제가 생겼어요', '잠시 후 다시 시도해 주세요.');
-    }
-  });
+  }, fail, showAim);
+  stage.querySelector('.claw-canvas')?.after(aimLine);
 }
 
 /** 변신 단계 아이콘 크기: 몸체의 긴 변에 비례(가장 큰 단계 184px → 34px) */

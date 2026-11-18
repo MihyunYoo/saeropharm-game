@@ -51,3 +51,14 @@ describe('집게 연출', () => {
     expect(pickCapsule(caps, 150)).toBe(1);
   });
 });
+
+describe('보이는 캡슐 고르기', () => {
+  it('누르는 순간 집게와 가로로 가장 가까운 캡슐을 집는다', async () => {
+    const { capsuleUnder } = await import('../src/play/claw/clawMotion');
+    const xs = [70, 128, 186, 244, 302];
+    expect(capsuleUnder(xs, 60)).toBe(0);
+    expect(capsuleUnder(xs, 150)).toBe(1);
+    expect(capsuleUnder(xs, 160)).toBe(2);
+    expect(capsuleUnder(xs, 400)).toBe(4);
+  });
+});

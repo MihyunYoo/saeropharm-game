@@ -1,4 +1,4 @@
-import type { BoardView, DrawResult, FinishSummary, GameFinish, GameStart, Me, Rankings, Reward, ScoreGameKey } from './types';
+import type { BoardView, DrawOffer, DrawResult, FinishSummary, GameFinish, GameStart, Me, Rankings, Reward, ScoreGameKey } from './types';
 
 export class ApiError extends Error {
   constructor(public readonly status: number, public readonly code: string, message: string) {
@@ -51,7 +51,9 @@ export function createApi({ fetchFn = fetch.bind(window), onExpired, base = '' }
     me: () => call<Me>('GET', '/api/play/me'),
     board: (id: number) => call<BoardView>('GET', `/api/play/boards/${id}`),
     setActiveBoard: (boardId: number) => call<void>('PUT', '/api/play/active-board', { boardId }),
-    draw: (requestId: string) => call<DrawResult>('POST', '/api/play/draw', { requestId }),
+    draw: (requestId: string, offerId?: number, pick?: number) =>
+      call<DrawResult>('POST', '/api/play/draw', offerId === undefined ? { requestId } : { requestId, offerId, pick }),
+    drawOffer: () => call<DrawOffer>('POST', '/api/play/draw/offer'),
     browse: (creativeId: number) =>
       call<{ granted: boolean; remaining: number; linkUrl: string }>('POST', '/api/play/mission/browse', { creativeId }),
     startGame: (game: ScoreGameKey) => call<GameStart>('POST', `/api/play/games/${game}/start`),

@@ -41,4 +41,16 @@
     <select id="lastDrawAt" resultType="java.time.Instant">
         SELECT MAX(created_at) FROM draw_log WHERE member_id = #{memberId}
     </select>
+    <insert id="insertOffer" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO draw_offer (member_id, board_id, cells, created_at, used)
+        VALUES (#{memberId}, #{boardId}, #{cells}, #{createdAt}, FALSE)
+    </insert>
+
+    <select id="findOffer" resultType="com.saeropharm.game.draw.DrawMapper$OfferRow">
+        SELECT id, member_id, board_id, cells, created_at, used FROM draw_offer WHERE id = #{id}
+    </select>
+
+    <update id="useOffer">
+        UPDATE draw_offer SET used = TRUE WHERE id = #{id} AND used = FALSE
+    </update>
 </mapper>

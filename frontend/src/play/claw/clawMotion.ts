@@ -68,6 +68,15 @@ export function pickCapsule(capsules: { x: number; y: number }[], x: number): nu
   return best;
 }
 
+/** 집게 바로 아래(가로로 가장 가까운) 캡슐 번호. 누르는 순간 이 캡슐을 집는다. */
+export function capsuleUnder(xs: number[], clawX: number): number {
+  let best = 0;
+  for (let i = 1; i < xs.length; i++) {
+    if (Math.abs(xs[i] - clawX) < Math.abs(xs[best] - clawX)) best = i;
+  }
+  return best;
+}
+
 /** 뽑기 요청 id(같은 요청 재시도 시 중복 차감 방지). */
 export function newRequestId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {

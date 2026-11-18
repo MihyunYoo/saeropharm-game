@@ -100,6 +100,24 @@ export interface DrawResult {
   rewards: Reward[];
 }
 
+/** 보이는 캡슐 하나(서버가 확률표로 정한 후보) */
+export interface Capsule {
+  index: number;
+  position: number;
+  name: string;
+  rarity: string;
+  imageUrl: string | null;
+  tint: string | null;
+  isNew: boolean;
+}
+
+export interface DrawOffer {
+  offerId: number;
+  boardId: number;
+  capsules: Capsule[];
+  remaining: number;
+}
+
 export interface RankingRow {
   rank: number;
   displayName: string;

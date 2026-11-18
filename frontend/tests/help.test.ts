@@ -10,7 +10,7 @@ describe('게임 설명(?)', () => {
     const mergeText = helpContent('merge', null).flatMap((s) => s.lines).join(' ');
     expect(mergeText).toContain('미니 정제 → 분할 정제');
     expect(mergeText).toContain('+150점');
-    expect(helpContent('claw', null).flatMap((s) => s.lines).join(' ')).toContain('꽝은 없어요');
+    expect(helpContent('claw', null).flatMap((s) => s.lines).join(' ')).toContain('NEW');
   });
 
   it('? 버튼을 누르면 펼쳐지고, 다시 누르거나 닫기로 접힌다', () => {

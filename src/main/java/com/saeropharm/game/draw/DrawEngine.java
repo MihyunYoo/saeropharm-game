@@ -68,6 +68,40 @@ public class DrawEngine {
         return new DrawOutcome(cell, isNew, next);
     }
 
+    /**
+     * 보이는 캡슐 후보 {@code size}개. 하나는 {@link #draw}가 확률표·보장 규칙으로 고른 "최선의 결과"이고,
+     * 나머지는 이미 가진 칸 중 그보다 높지 않은 등급(없으면 최선의 결과를 한 번 더)으로 채운다.
+     * 그래서 후보에 새 칸이 있을 확률·최고 등급의 확률은 예전 뽑기와 같고(밸런스 유지),
+     * 회원은 타이밍을 맞춰 그 하나를 집을 수 있다. 순서는 섞는다.
+     */
+    public List<CellView> offer(DrawInput in, int size) {
+        CellView best = draw(in).cell();
+        boolean noneOwned = in.cells().stream().noneMatch(CellView::owned);
+        // 미끼: 가진 칸 중 최선의 결과보다 높지 않은 등급. 아직 하나도 없을 때(첫 뽑기는 어차피 새 칸)는 다른 빈 칸도 미끼로 쓴다.
+        List<CellView> decoyPool = in.cells().stream()
+                .filter(c -> (c.owned() || noneOwned) && c.cellId() != best.cellId()
+                        && c.rarity().ordinal() <= best.rarity().ordinal())
+                .toList();
+        List<CellView> out = new ArrayList<>(size);
+        out.add(best);
+        while (out.size() < size) {
+            out.add(decoyPool.isEmpty() ? best : decoyPool.get(rng.nextInt(decoyPool.size())));
+        }
+        for (int i = out.size() - 1; i > 0; i--) {
+            int j = rng.nextInt(i + 1);
+            CellView t = out.get(i);
+            out.set(i, out.get(j));
+            out.set(j, t);
+        }
+        return out;
+    }
+
+    /** 고른 칸에 따른 다음 보장 카운터(뽑기와 같은 규칙). */
+    public static PityState nextPity(PityState pity, CellView picked) {
+        return new PityState(!picked.owned() ? 0 : pity.dupStreak() + 1,
+                picked.rarity().isRareOrAbove() ? 0 : pity.sinceRare() + 1);
+    }
+
     public static double newCellProbability(int owned, int total, SiteSettings s) {
         if (total <= 0) {
             return s.newCellProbStart();
