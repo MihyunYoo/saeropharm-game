@@ -1,10 +1,16 @@
 import Phaser from 'phaser';
 import { dropSequence, mergeResult, TIERS, type MergeTally, type PillTier } from './mergeRules';
 import { drawPill, makeCanvas, sparkle } from '../paint';
+import { bake } from '../three3d/bake';
+import { pill } from '../three3d/models';
 
 const W = 360;
 const H = 540;
 const WALL = 14;
+/** 기기 해상도로 선명하게(캔버스·그림 2배, 카메라 2배 확대) */
+const RES = 2;
+/** 알약 그림 배율: 3D로 구운 2배 그림이면 0.5, 2D 대체 그림이면 1 */
+let pillScale = 1;
 const JAR = { left: WALL, right: W - WALL, bottom: H - WALL };
 const LINE_Y = 120;
 const DROP_Y = 66;
@@ -50,19 +56,22 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
 
     create() {
       sceneRef = this;
+      // 기기 해상도로 선명하게: 캔버스 2배, 카메라 2배 확대(물리·좌표는 그대로)
+      this.cameras.main.setZoom(RES).centerOn(W / 2, H / 2);
+      pillScale = 1;
       TIERS.forEach((t, i) => drawPillTexture(this, `pill-${i}`, t));
       hooks.onTextures?.(TIERS.map((_, i) => this.textures.getBase64(`pill-${i}`)));
       drawJarTexture(this);
-      this.add.image(W / 2, H / 2, 'jar-back');
-      this.add.image(W - 44, 40, 'next-bubble');
-      this.add.text(W - 76, 42, '다음', { fontSize: '13px', color: '#1F6F5C', fontStyle: 'bold' }).setOrigin(1, 0.5);
+      this.add.image(W / 2, H / 2, 'jar-back').setDisplaySize(W, H);
+      this.add.image(W - 44, 40, 'next-bubble').setDisplaySize(56, 56);
+      this.add.text(W - 76, 42, '다음', { fontSize: '13px', color: '#1F6F5C', fontStyle: 'bold' }).setOrigin(1, 0.5).setResolution(RES);
       makeSparkTexture(this);
       this.line = this.add.rectangle(W / 2, LINE_Y, JAR.right - JAR.left - 8, 3, 0xf07a3a, 0.5);
 
       this.matter.world.setBounds(JAR.left, -400, JAR.right - JAR.left, JAR.bottom + 400, 64, true, true, false, true);
-      this.preview = this.add.image(this.aimX, DROP_Y, `pill-${current}`).setAlpha(0.9);
-      this.nextIcon = this.add.image(W - 44, 42, `pill-${upcoming}`).setScale(0.5).setDepth(3);
-      this.add.image(W / 2, H / 2, 'jar-front').setDepth(4);
+      this.preview = this.add.image(this.aimX, DROP_Y, `pill-${current}`).setAlpha(0.9).setScale(pillScale);
+      this.nextIcon = this.add.image(W - 44, 42, `pill-${upcoming}`).setScale(0.5 * pillScale).setDepth(3);
+      this.add.image(W / 2, H / 2, 'jar-front').setDepth(4).setDisplaySize(W, H);
 
       this.matter.world.on('collisionstart', (event: Phaser.Physics.Matter.Events.CollisionStartEvent) => {
         for (const pair of event.pairs) {
@@ -97,9 +106,11 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
 
     spawn(tier: number, x: number, y: number): Pill {
       const t = TIERS[tier];
+      // 그림이 2배면 몸체도 2배로 만든 뒤 함께 0.5배로 줄인다(실제 몸체 크기는 단계 크기 그대로)
+      const k = 1 / pillScale;
       const body = t.shape === 'circle'
-        ? { shape: { type: 'circle', radius: t.w / 2 } }
-        : { shape: { type: 'rectangle', width: t.w, height: t.h }, chamfer: { radius: t.corner } };
+        ? { shape: { type: 'circle', radius: (t.w / 2) * k } }
+        : { shape: { type: 'rectangle', width: t.w * k, height: t.h * k }, chamfer: { radius: t.corner * k } };
       const pill = this.matter.add.image(x, y, `pill-${tier}`, undefined, {
         ...body,
         restitution: 0.12,
@@ -107,6 +118,7 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
         frictionAir: 0.012,
         density: 0.0015,
       } as Phaser.Types.Physics.Matter.MatterBodyConfig) as Pill;
+      if (pillScale !== 1) pill.setScale(pillScale);
       pill.tier = tier;
       pill.bornAt = this.time.now;
       reached = Math.max(reached, tier);
@@ -146,7 +158,7 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
       const pop = this.add.text(x, y, `+${points}`, {
         fontSize: '20px', color: '#F07A3A', fontStyle: '900', stroke: '#FFFDF8', strokeThickness: 5,
       }).setDepth(6)
-        .setOrigin(0.5);
+        .setOrigin(0.5).setResolution(RES);
       this.tweens.add({ targets: pop, y: y - 30, alpha: 0, duration: 600, onComplete: () => pop.destroy() });
       hooks.onScore({ ...tally }, reached);
     }
@@ -175,8 +187,8 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,
-    width: W,
-    height: H,
+    width: W * RES,
+    height: H * RES,
     parent: canvasHost,
     transparent: true,
     physics: { default: 'matter', matter: { gravity: { x: 0, y: 1.2 }, enableSleeping: false } },
@@ -216,8 +228,8 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
 
 /** 유리 약병 용기: 뒤판(유리·눈금)과 앞판(반사광)으로 나눠 알약이 유리 안에 있는 것처럼 보이게 한다. */
 function drawJarTexture(scene: Phaser.Scene) {
-  const back = makeCanvas(W, H, 1);
-  const front = makeCanvas(W, H, 1);
+  const back = makeCanvas(W, H, RES);
+  const front = makeCanvas(W, H, RES);
   if (!back.ctx || !front.ctx) {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0xe9f6f2, 1).fillRoundedRect(JAR.left, 20, JAR.right - JAR.left, JAR.bottom - 20, 24);
@@ -277,7 +289,7 @@ function drawJarTexture(scene: Phaser.Scene) {
   scene.textures.addCanvas('jar-front', front.canvas);
 
   // "다음" 알약 말풍선
-  const bub = makeCanvas(56, 56, 1);
+  const bub = makeCanvas(56, 56, RES);
   if (bub.ctx) {
     const c = bub.ctx;
     c.fillStyle = 'rgba(23,48,42,0.15)';
@@ -320,6 +332,13 @@ function makeSparkTexture(scene: Phaser.Scene) {
 /** 단계별 알약 그림: 그림 엔진(입체 음영·광택)으로 그린 캔버스를 텍스처로 쓴다. 캔버스가 없으면 단색 원. */
 function drawPillTexture(scene: Phaser.Scene, key: string, t: PillTier) {
   const pad = 4;
+  // 3D 모델을 구워 쓴다(몸체 크기 그대로, 2배 해상도 → 화면에서 0.5배로)
+  const baked = bake(t.w + pad * 2, t.h + pad * 2, () => pill(t));
+  if (baked) {
+    scene.textures.addCanvas(key, baked);
+    pillScale = 0.5;
+    return;
+  }
   const { canvas, ctx } = makeCanvas(t.w + pad * 2, t.h + pad * 2, 1);
   if (ctx) {
     drawPill(ctx, t, pad);

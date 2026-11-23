@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import type * as THREE from 'three';
+import { bake } from '../three3d/bake';
+import { door, germ, mask, saero, tile, vitamin } from '../three3d/models';
 import { drawBackdrop, drawCharacter, drawDoor, drawGerm, drawMask, drawTile, drawVitamin, makeCanvas, sparkle } from '../paint';
 import { isSolid, parseStage, runScore, STAGE_1, TILE, TIME_LIMIT_MS, type RunTally } from './runStage';
 
@@ -12,6 +15,10 @@ const STOMP_BOUNCE = -330;
 const COYOTE_MS = 90;
 const JUMP_BUFFER_MS = 110;
 const ENEMY_SPEED = 45;
+/** 기기 해상도로 선명하게: 캔버스는 2배 크기, 카메라를 2배 확대해 같은 세계를 보여 준다 */
+const RES = 2;
+/** 화면 고정(scrollFactor 0) 물체의 위치: 카메라가 가운데 기준으로 확대되므로 그만큼 옮긴다 */
+const ui = (x: number, y: number): [number, number] => [x + (VIEW_W * (RES - 1)) / 2, y + (VIEW_H * (RES - 1)) / 2];
 
 export interface RunHooks {
   onTick: (t: { coins: number; stomps: number; leftMs: number; shield: boolean }) => void;
@@ -109,10 +116,10 @@ export function startRun(container: HTMLElement, hooks: RunHooks): { stop: () =>
       const worldW = stage.cols * TILE;
       this.physics.world.setBounds(0, -TILE * 4, worldW, VIEW_H + TILE * 8);
       this.physics.world.gravity.y = GRAVITY;
-      this.cameras.main.setBounds(0, 0, worldW, VIEW_H);
+      this.cameras.main.setZoom(RES).setBounds(0, 0, worldW, VIEW_H);
 
       // 배경 그림은 2배 해상도로 그렸으므로 절반 크기로 깐다
-      this.backdrop = this.add.tileSprite(0, 0, VIEW_W, VIEW_H, 'run-bg').setOrigin(0).setScrollFactor(0).setTileScale(0.5);
+      this.backdrop = this.add.tileSprite(...ui(0, 0), VIEW_W, VIEW_H, 'run-bg').setOrigin(0).setScrollFactor(0).setTileScale(0.5);
 
       this.solids = this.physics.add.staticGroup();
       for (const s of stage.solids) {
@@ -169,9 +176,9 @@ export function startRun(container: HTMLElement, hooks: RunHooks): { stop: () =>
     }
 
     private countdown() {
-      const label = this.add.text(VIEW_W / 2, VIEW_H / 2 - 20, '3', {
+      const label = this.add.text(...ui(VIEW_W / 2, VIEW_H / 2 - 20), '3', {
         fontSize: '72px', fontStyle: '900', color: '#FFFDF8', stroke: '#17302A', strokeThickness: 8, fontFamily: 'sans-serif',
-      }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+      }).setOrigin(0.5).setScrollFactor(0).setDepth(20).setResolution(RES);
       let n = 3;
       this.time.addEvent({
         delay: 650, repeat: 3, callback: () => {
@@ -258,7 +265,7 @@ export function startRun(container: HTMLElement, hooks: RunHooks): { stop: () =>
     private floatText(x: number, y: number, text: string, color: string) {
       const t = this.add.text(x, y, text, {
         fontSize: '16px', fontStyle: '900', color, stroke: '#FFFDF8', strokeThickness: 5, fontFamily: 'sans-serif',
-      }).setOrigin(0.5).setDepth(9);
+      }).setOrigin(0.5).setDepth(9).setResolution(RES);
       this.tweens.add({ targets: t, y: y - 28, alpha: 0, duration: 800, onComplete: () => t.destroy() });
     }
 
@@ -318,10 +325,10 @@ export function startRun(container: HTMLElement, hooks: RunHooks): { stop: () =>
       const timeMs = Math.min(TIME_LIMIT_MS, Math.round(this.time.now - this.startedAt));
       this.physics.pause();
       const msg = cleared ? '약국 도착!' : why === 'fall' ? '앗, 떨어졌어요!' : why === 'time' ? '시간 끝!' : '세균에 닿았어요!';
-      this.add.text(VIEW_W / 2, VIEW_H / 2 - 20, msg, {
+      this.add.text(...ui(VIEW_W / 2, VIEW_H / 2 - 20), msg, {
         fontSize: '34px', fontStyle: '900', color: cleared ? '#F07A3A' : '#FFFDF8', stroke: '#17302A', strokeThickness: 7,
         fontFamily: 'sans-serif',
-      }).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+      }).setOrigin(0.5).setScrollFactor(0).setDepth(20).setResolution(RES);
       if (cleared) {
         this.burst(this.door.x, this.door.y - 20, 30, [0xffcf4a, 0xf07a3a, 0x6fcfb4, 0xffffff]);
         this.tweens.add({ targets: this.hero, y: this.hero.y - 30, duration: 200, yoyo: true, repeat: 1 });
@@ -338,8 +345,8 @@ export function startRun(container: HTMLElement, hooks: RunHooks): { stop: () =>
 
   const game = new Phaser.Game({
     type: Phaser.AUTO,
-    width: VIEW_W,
-    height: VIEW_H,
+    width: VIEW_W * RES,
+    height: VIEW_H * RES,
     parent: canvasHost,
     backgroundColor: '#9ED8F0',
     physics: { default: 'arcade', arcade: { gravity: { x: 0, y: GRAVITY }, debug: false } },
@@ -358,10 +365,18 @@ export function startRun(container: HTMLElement, hooks: RunHooks): { stop: () =>
   };
 }
 
-/** 그림 엔진으로 게임 텍스처를 만든다(캔버스가 없으면 단색 도형) */
+/**
+ * 게임 텍스처: 3D 모델을 고해상도로 구워 쓰고(진짜 조명·광택), WebGL이 없으면 그림 엔진(2D)으로, 그것도 없으면 단색 도형.
+ */
 function makeTextures(scene: Phaser.Scene) {
-  const add = (key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, fallback: number) => {
+  const add = (key: string, w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, fallback: number,
+               model?: () => THREE.Object3D) => {
     if (scene.textures.exists(key)) return;
+    const baked = model ? bake(w, h, model) : null;
+    if (baked) {
+      scene.textures.addCanvas(key, baked);
+      return;
+    }
     const { canvas, ctx } = makeCanvas(w, h, 2);
     if (ctx) {
       draw(ctx);
@@ -370,17 +385,21 @@ function makeTextures(scene: Phaser.Scene) {
       scene.make.graphics({ x: 0, y: 0 }, false).fillStyle(fallback, 1).fillRect(0, 0, w, h).generateTexture(key, w, h);
     }
   };
-  add('tile-ground', TILE, TILE, (c) => drawTile(c, TILE, 'ground'), 0x4cb57f);
-  add('tile-dirt', TILE, TILE, (c) => drawTile(c, TILE, 'dirt'), 0x8c6a4a);
-  add('tile-brick', TILE, TILE, (c) => drawTile(c, TILE, 'brick'), 0xe08a4f);
-  add('tile-box', TILE, TILE, (c) => drawTile(c, TILE, 'box'), 0xffcf4a);
-  add('tile-used', TILE, TILE, (c) => drawTile(c, TILE, 'used'), 0xc9b79c);
-  add('vitamin', 32, 32, (c) => drawVitamin(c, 32), 0xffcf4a);
-  add('germ', 48, 48, (c) => drawGerm(c, 48), 0x7bc96f);
-  add('germ-flat', 48, 48, (c) => drawGerm(c, 48, true), 0x7bc96f);
-  add('mask', 40, 40, (c) => drawMask(c, 40), 0xffffff);
-  add('door', 64, 80, (c) => drawDoor(c, 64, 80), 0x2e9479);
+  add('tile-ground', TILE, TILE, (c) => drawTile(c, TILE, 'ground'), 0x4cb57f, () => tile(TILE, 'ground'));
+  add('tile-dirt', TILE, TILE, (c) => drawTile(c, TILE, 'dirt'), 0x8c6a4a, () => tile(TILE, 'dirt'));
+  add('tile-brick', TILE, TILE, (c) => drawTile(c, TILE, 'brick'), 0xe08a4f, () => tile(TILE, 'brick'));
+  add('tile-box', TILE, TILE, (c) => drawTile(c, TILE, 'box'), 0xffcf4a, () => tile(TILE, 'box'));
+  add('tile-used', TILE, TILE, (c) => drawTile(c, TILE, 'used'), 0xc9b79c, () => tile(TILE, 'used'));
+  add('vitamin', 32, 32, (c) => drawVitamin(c, 32), 0xffcf4a, () => vitamin(32));
+  add('germ', 48, 48, (c) => drawGerm(c, 48), 0x7bc96f, () => germ(48));
+  add('germ-flat', 48, 48, (c) => drawGerm(c, 48, true), 0x7bc96f, () => germ(48, true));
+  add('mask', 40, 40, (c) => drawMask(c, 40), 0xffffff, () => mask(40));
+  add('door', 64, 80, (c) => drawDoor(c, 64, 80), 0x2e9479, () => door(64, 80));
   add('run-bg', 720, VIEW_H, (c) => drawBackdrop(c, 720, VIEW_H), 0x9ed8f0);
   add('spark', 16, 16, (c) => sparkle(c, 8, 8, 7), 0xffffff);
-  add('hero', 48, 48, (c) => drawCharacter(c, 48, '#FFCF4A', 'happy'), 0xffcf4a);
+  add('hero', 48, 48, (c) => drawCharacter(c, 48, '#FFCF4A', 'happy'), 0xffcf4a, () => {
+    const g = saero(0xffcf4a, 34);
+    g.position.y = -4;
+    return g;
+  });
 }

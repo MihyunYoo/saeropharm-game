@@ -1,5 +1,6 @@
 import { el } from '../dom';
 import { characterUrl, moundUrl } from '../paint';
+import { createCatch3d } from './catch3d';
 import { buildSchedule, CATCH_DURATION_MS, POINTS, score, tally, visibleAt, type CatchTally, type Spawn } from './catchEngine';
 
 export interface CatchStart {
@@ -55,12 +56,15 @@ export function startCatch(
     holes.push(btn);
     grid.append(btn);
   }
+  // 3D 무대(입체 잔디 섬·구멍·3D 친구). WebGL이 없으면 위의 2D 구멍 판을 그대로 쓴다
+  const view3d = createCatch3d((h) => whack(h));
+  const field: HTMLElement = view3d ? view3d.host : grid;
   const countdown = el('div', { className: 'countdown' }, '3');
   container.append(
     el('div', { className: 'catch-board' },
       el('div', { className: 'catch-hud' }, timerEl, scoreEl),
       el('div', { className: 'time-bar' }, timeBar),
-      grid, countdown,
+      field, countdown,
       el('p', { className: 'catch-tip' }, '친구를 눌러 잡으세요!')),
     el('div', { className: 'legend' },
       el('span', { className: 'lg normal' }, `친구 +${POINTS.normal}`),
@@ -78,6 +82,12 @@ export function startCatch(
     const i = visibleAt(spawns, hit, h, t);
     if (i < 0) return;
     hit.add(i);
+    if (view3d) {
+      const k = spawns[i].kind;
+      view3d.hit(h, k, k === 'sleepy' ? `-${POINTS.sleepyPenalty}` : `+${k === 'special' ? POINTS.special : POINTS.normal}`);
+      scoreEl.textContent = `${score(tally(spawns, hit))}점`;
+      return;
+    }
     holes[h].classList.add('caught');
     const pop = el('span', { className: `pop ${spawns[i].kind}` },
       spawns[i].kind === 'sleepy' ? `-${POINTS.sleepyPenalty}` : `+${spawns[i].kind === 'special' ? POINTS.special : POINTS.normal}`);
@@ -108,6 +118,10 @@ export function startCatch(
     timerEl.textContent = `⏱ 0:${String(left).padStart(2, '0')}`;
     for (let h = 0; h < 9; h++) {
       const i = visibleAt(spawns, hit, h, t);
+      if (view3d) {
+        view3d.setHole(h, i >= 0 ? spawns[i].kind : null);
+        continue;
+      }
       const kind = i >= 0 ? spawns[i].kind : '';
       const cls = `hole${i >= 0 ? ` up ${kind}` : ''}`;
       if (holes[h].className.replace(' caught', '') !== cls) {
@@ -146,5 +160,6 @@ export function startCatch(
     ended = true;
     clearInterval(timer);
     cancelAnimationFrame(raf);
+    view3d?.dispose();
   };
 }
