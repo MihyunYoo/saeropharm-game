@@ -338,3 +338,5 @@ button:disabled { cursor: default; }
 .art-mole .tile-friend { position: absolute; left: 50%; top: 40%; width: 34%; transform: translateX(-50%); animation: peek 2.4s ease-in-out infinite; }
 @keyframes peek { 0%, 100% { transform: translate(-50%, 18%); } 40%, 70% { transform: translate(-50%, -4%); } }
 .prize-pill { word-break: keep-all; }
+/* 그림 엔진으로 그린 친구에는 예전 CSS 친구의 배경·그림자를 쓰지 않는다(졸린 친구가 회색 네모로 보이던 문제) */
+.hole.up.sleepy .friend.painted, .hole.up.special .friend.painted, .hole .friend.painted { background: none; box-shadow: none; border-radius: 0; }
