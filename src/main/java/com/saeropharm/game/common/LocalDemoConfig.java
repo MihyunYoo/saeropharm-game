@@ -96,6 +96,7 @@ public class LocalDemoConfig implements WebMvcConfigurer {
             }
             settings.update(SITE, "game.catch.dailyPlays", "20", "demo");
             settings.update(SITE, "game.merge.dailyPlays", "20", "demo");
+            settings.update(SITE, "game.run.dailyPlays", "20", "demo");
             return Map.of("remaining", chances.remaining(id), "dailyPlays", 20);
         }
 

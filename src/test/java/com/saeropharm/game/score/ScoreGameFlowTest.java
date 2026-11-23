@@ -48,6 +48,9 @@ class ScoreGameFlowTest {
     @Autowired
     MonthlyRankingCloser closer;
 
+    @Autowired
+    com.saeropharm.game.settings.SettingsService settings;
+
     String play;
 
     @BeforeEach
@@ -226,5 +229,36 @@ class ScoreGameFlowTest {
         assertThat(closer.close(TestSites.SITE, "2026-11")).hasSize(1); // 같은 이벤트를 다시 돌려줄 뿐 새로 만들지 않음
         assertThat(jdbc.queryForObject("select count(*) from reward_event where reward_code like 'RANK_MONTHLY_%'",
                 Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void run_isDisabledByDefault_andCanBeEnabledPerSite() throws Exception {
+        mvc.perform(post("/api/play/games/run/start").header("Authorization", "Bearer " + play))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("GAME_DISABLED"));
+        mvc.perform(get("/api/play/me").header("Authorization", "Bearer " + play))
+                .andExpect(jsonPath("$.games.run.enabled").value(false))
+                .andExpect(jsonPath("$.games.catch.enabled").value(true))
+                .andExpect(jsonPath("$.clawEnabled").value(true));
+
+        settings.update(TestSites.SITE, "game.run.enabled", "true", "test");
+        long id = start("run").get("playId").asLong();
+        clock.advance(Duration.ofSeconds(35));
+        int score = ScoreRules.runScore(15, 4, 33_000, true);
+        finish("run", id, "{\"score\":" + score + ",\"coins\":15,\"stomps\":4,\"timeMs\":33000,\"cleared\":true}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true))
+                .andExpect(jsonPath("$.score").value(score));
+        mvc.perform(get("/api/play/rankings?metric=RUN&period=WEEK").header("Authorization", "Bearer " + play))
+                .andExpect(jsonPath("$.me.score").value(score));
+    }
+
+    @Test
+    void disabledGame_blocksStart_andClawDisabled_blocksOffer() throws Exception {
+        settings.update(TestSites.SITE, "game.catch.enabled", "false", "test");
+        mvc.perform(post("/api/play/games/catch/start").header("Authorization", "Bearer " + play))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("GAME_DISABLED"));
+        settings.update(TestSites.SITE, "game.claw.enabled", "false", "test");
+        mvc.perform(post("/api/play/draw/offer").header("Authorization", "Bearer " + play))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("GAME_DISABLED"));
     }
 }

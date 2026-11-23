@@ -604,3 +604,276 @@ export function moundUrl(width: number): string {
     });
   });
 }
+
+/* ---------- 새로 달리기(플랫포머) 그림 ---------- */
+
+/** 세균(적): 초록 말랑이 + 돌기 + 찡그린 눈. squashed면 납작하게 눌린 모습 */
+export function drawGerm(ctx: CanvasRenderingContext2D, s: number, squashed = false) {
+  const cx = s / 2;
+  const cy = squashed ? s * 0.8 : s * 0.56;
+  const rx = s * 0.36;
+  const ry = squashed ? s * 0.12 : s * 0.32;
+  groundShadow(ctx, cx, s * 0.93, rx, s * 0.05, 0.25);
+  const body = '#7BC96F';
+  // 돌기
+  ctx.fillStyle = shade(body, -0.15);
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI * 2 * i) / 8;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * rx * 1.02, cy + Math.sin(a) * ry * 1.02, s * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  softFill(ctx, cx, cy, Math.max(rx, ry), body);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  gloss(ctx, cx - rx * 0.3, cy - ry * 0.5, rx * 0.35, ry * 0.2, 0.6);
+  if (squashed) {
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = s * 0.03;
+    for (const dir of [-1, 1]) {
+      const ex = cx + dir * rx * 0.35;
+      ctx.beginPath();
+      ctx.moveTo(ex - s * 0.04, cy - s * 0.03);
+      ctx.lineTo(ex + s * 0.04, cy + s * 0.03);
+      ctx.moveTo(ex + s * 0.04, cy - s * 0.03);
+      ctx.lineTo(ex - s * 0.04, cy + s * 0.03);
+      ctx.stroke();
+    }
+    return;
+  }
+  // 찡그린 눈썹과 눈, 뾰족한 이
+  for (const dir of [-1, 1]) {
+    const ex = cx + dir * rx * 0.36;
+    const ey = cy - ry * 0.05;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, s * 0.07, s * 0.075, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.arc(ex + dir * -s * 0.015, ey + s * 0.01, s * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = s * 0.035;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ex - dir * s * 0.08, ey - s * 0.11);
+    ctx.lineTo(ex + dir * s * 0.05, ey - s * 0.07);
+    ctx.stroke();
+  }
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + ry * 0.45, s * 0.09, s * 0.05, 0, 0, Math.PI);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  for (const dx of [-0.05, 0.03]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dx * s, cy + ry * 0.45);
+    ctx.lineTo(cx + (dx + 0.025) * s, cy + ry * 0.45 + s * 0.03);
+    ctx.lineTo(cx + (dx + 0.05) * s, cy + ry * 0.45);
+    ctx.fill();
+  }
+}
+
+/** 비타민(점수 아이템): 반짝이는 노랑·주황 캡슐 */
+export function drawVitamin(ctx: CanvasRenderingContext2D, s: number) {
+  const w = s * 0.76;
+  const h = s * 0.42;
+  const x = (s - w) / 2;
+  const y = (s - h) / 2;
+  ctx.save();
+  ctx.translate(s / 2, s / 2);
+  ctx.rotate(-0.5);
+  ctx.translate(-s / 2, -s / 2);
+  const left = ctx.createLinearGradient(x, y, x, y + h);
+  left.addColorStop(0, '#FFE899');
+  left.addColorStop(1, '#F2B705');
+  ctx.fillStyle = left;
+  roundRectPath(ctx, x, y, w, h, h / 2);
+  ctx.fill();
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, h / 2);
+  ctx.clip();
+  const right = ctx.createLinearGradient(x, y, x, y + h);
+  right.addColorStop(0, '#FFB27A');
+  right.addColorStop(1, '#E2662A');
+  ctx.fillStyle = right;
+  ctx.fillRect(s / 2, y, w, h);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(23,48,42,0.45)';
+  ctx.lineWidth = s * 0.04;
+  roundRectPath(ctx, x, y, w, h, h / 2);
+  ctx.stroke();
+  gloss(ctx, x + w * 0.3, y + h * 0.3, w * 0.22, h * 0.15, 0.9);
+  ctx.restore();
+}
+
+/** 땅·벽돌·상자 타일. kind: ground(위가 잔디), dirt(속 흙), brick, box, used */
+export function drawTile(ctx: CanvasRenderingContext2D, s: number, kind: 'ground' | 'dirt' | 'brick' | 'box' | 'used') {
+  if (kind === 'ground' || kind === 'dirt') {
+    const dirt = ctx.createLinearGradient(0, 0, 0, s);
+    dirt.addColorStop(0, '#B38A5E');
+    dirt.addColorStop(1, '#8C6A4A');
+    ctx.fillStyle = dirt;
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = 'rgba(70,45,25,0.35)';
+    [[0.2, 0.55], [0.65, 0.75], [0.45, 0.35], [0.85, 0.45]].forEach(([px, py]) => {
+      ctx.beginPath();
+      ctx.arc(s * px, s * py, s * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    if (kind === 'ground') {
+      const grass = ctx.createLinearGradient(0, 0, 0, s * 0.34);
+      grass.addColorStop(0, '#8EE07A');
+      grass.addColorStop(1, '#4CB57F');
+      ctx.fillStyle = grass;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(s, 0);
+      ctx.lineTo(s, s * 0.28);
+      for (let i = 4; i >= 0; i--) {
+        ctx.quadraticCurveTo(s * (i / 4 + 0.125), s * 0.4, s * (i / 4), s * 0.28);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(0, 0, s, s * 0.06);
+    }
+    return;
+  }
+  const base = kind === 'brick' ? '#E08A4F' : kind === 'box' ? '#FFCF4A' : '#C9B79C';
+  const g = ctx.createLinearGradient(0, 0, 0, s);
+  g.addColorStop(0, shade(base, 0.3));
+  g.addColorStop(1, shade(base, -0.2));
+  ctx.fillStyle = g;
+  roundRectPath(ctx, 1, 1, s - 2, s - 2, s * 0.14);
+  ctx.fill();
+  ctx.strokeStyle = shade(base, -0.45);
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  roundRectPath(ctx, 4, 3, s - 8, s * 0.18, s * 0.08);
+  ctx.fill();
+  if (kind === 'brick') {
+    ctx.strokeStyle = shade(base, -0.35);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(2, s / 2);
+    ctx.lineTo(s - 2, s / 2);
+    ctx.moveTo(s / 2, 2);
+    ctx.lineTo(s / 2, s / 2);
+    ctx.moveTo(s * 0.25, s / 2);
+    ctx.lineTo(s * 0.25, s - 2);
+    ctx.moveTo(s * 0.75, s / 2);
+    ctx.lineTo(s * 0.75, s - 2);
+    ctx.stroke();
+  } else if (kind === 'box') {
+    // 약국 십자
+    ctx.fillStyle = '#FFFDF8';
+    ctx.fillRect(s * 0.42, s * 0.24, s * 0.16, s * 0.52);
+    ctx.fillRect(s * 0.24, s * 0.42, s * 0.52, s * 0.16);
+    ctx.strokeStyle = 'rgba(23,48,42,0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(s * 0.42, s * 0.24, s * 0.16, s * 0.52);
+  }
+}
+
+/** 마스크(한 번 보호) */
+export function drawMask(ctx: CanvasRenderingContext2D, s: number) {
+  groundShadow(ctx, s / 2, s * 0.9, s * 0.3, s * 0.05);
+  ctx.strokeStyle = '#9FB3AD';
+  ctx.lineWidth = s * 0.05;
+  ctx.beginPath();
+  ctx.ellipse(s * 0.18, s * 0.5, s * 0.1, s * 0.16, 0, 0, Math.PI * 2);
+  ctx.ellipse(s * 0.82, s * 0.5, s * 0.1, s * 0.16, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  const g = ctx.createLinearGradient(0, s * 0.3, 0, s * 0.75);
+  g.addColorStop(0, '#FFFFFF');
+  g.addColorStop(1, '#CFE7F5');
+  ctx.fillStyle = g;
+  roundRectPath(ctx, s * 0.2, s * 0.3, s * 0.6, s * 0.42, s * 0.12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(23,48,42,0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(s * 0.24, s * 0.44);
+  ctx.lineTo(s * 0.76, s * 0.44);
+  ctx.moveTo(s * 0.24, s * 0.56);
+  ctx.lineTo(s * 0.76, s * 0.56);
+  ctx.stroke();
+  sparkle(ctx, s * 0.78, s * 0.22, s * 0.08);
+}
+
+/** 골인: 초록 십자 간판이 달린 약국 문 (w×h) */
+export function drawDoor(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  groundShadow(ctx, w / 2, h - 3, w * 0.45, 5);
+  const wall = ctx.createLinearGradient(0, 0, 0, h);
+  wall.addColorStop(0, '#FFF4D1');
+  wall.addColorStop(1, '#F0DFB0');
+  ctx.fillStyle = wall;
+  roundRectPath(ctx, 2, h * 0.22, w - 4, h * 0.78 - 2, 8);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(23,48,42,0.35)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // 지붕
+  ctx.fillStyle = '#1F6F5C';
+  roundRectPath(ctx, 0, h * 0.16, w, h * 0.1, 6);
+  ctx.fill();
+  // 간판(초록 십자)
+  ctx.fillStyle = '#2E9479';
+  roundRectPath(ctx, w * 0.3, 0, w * 0.4, h * 0.2, 6);
+  ctx.fill();
+  ctx.fillStyle = '#FFFDF8';
+  ctx.fillRect(w * 0.46, h * 0.03, w * 0.08, h * 0.14);
+  ctx.fillRect(w * 0.39, h * 0.07, w * 0.22, h * 0.06);
+  // 문
+  const door = ctx.createLinearGradient(0, h * 0.4, 0, h);
+  door.addColorStop(0, '#2E9479');
+  door.addColorStop(1, '#17624F');
+  ctx.fillStyle = door;
+  roundRectPath(ctx, w * 0.3, h * 0.42, w * 0.4, h * 0.58 - 2, 6);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  roundRectPath(ctx, w * 0.36, h * 0.48, w * 0.28, h * 0.16, 4);
+  ctx.fill();
+  ctx.fillStyle = '#FFCF4A';
+  ctx.beginPath();
+  ctx.arc(w * 0.62, h * 0.74, w * 0.03, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** 배경: 하늘 + 구름 + 겹겹이 언덕 (w×h, 가로로 이어 붙여 쓴다) */
+export function drawBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#9ED8F0');
+  sky.addColorStop(0.7, '#E2F5F8');
+  sky.addColorStop(1, '#F4FBEF');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+  const cloud = (x: number, y: number, k: number) => {
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    for (const [dx, dy, r] of [[0, 0, 18], [20, -8, 22], [42, 0, 18], [22, 6, 18]]) {
+      ctx.beginPath();
+      ctx.arc(x + dx * k, y + dy * k, r * k, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  cloud(w * 0.12, h * 0.18, 1);
+  cloud(w * 0.55, h * 0.12, 0.8);
+  cloud(w * 0.82, h * 0.25, 1.1);
+  const hills = [['#BFE6B0', 0.72, 0.18], ['#9CD68C', 0.82, 0.14]] as const;
+  hills.forEach(([color, base, amp], i) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w; x += 8) {
+      ctx.lineTo(x, h * base - Math.sin((x / w) * Math.PI * (2 + 2 * i) + i) * h * amp * 0.5 - h * amp * 0.3);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+  });
+}

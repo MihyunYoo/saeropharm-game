@@ -84,6 +84,9 @@ public class ScorePlayService {
         if (!settings.get(m.siteId()).open() && !m.rankExcluded()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "SITE_CLOSED", "아직 오픈 전이에요.");
         }
+        if (!settings.getBool(m.siteId(), game.enabledKey())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "GAME_DISABLED", "이 사이트에서는 쓰지 않는 게임이에요.");
+        }
         LocalDate today = chances.today();
         int daily = settings.getInt(m.siteId(), game.dailyPlaysKey);
         int finished = plays.countFinished(memberId, game.name(), today);
@@ -107,7 +110,8 @@ public class ScorePlayService {
         row.specials = encode(specials);
         row.startedAt = clock.instant();
         plays.insert(row);
-        int duration = game == ScoreGame.CATCH ? ScoreRules.CATCH_DURATION_MS : 0;
+        int duration = game == ScoreGame.CATCH ? ScoreRules.CATCH_DURATION_MS
+                : game == ScoreGame.RUN ? ScoreRules.RUN_TIME_LIMIT_MS : 0;
         return new StartResult(row.id, game.name().toLowerCase(), row.seed, duration, specials, daily - finished);
     }
 
@@ -130,6 +134,12 @@ public class ScorePlayService {
 
     @Transactional
     public FinishResult finish(long memberId, ScoreGame game, long playId, int score, int a, int b, int c) {
+        return finish(memberId, game, playId, score, a, b, c, 0);
+    }
+
+    /** RUN은 a=coins, b=stomps, c=timeMs, d=cleared(1/0) */
+    @Transactional
+    public FinishResult finish(long memberId, ScoreGame game, long playId, int score, int a, int b, int c, int d) {
         Member m = lock(memberId);
         GamePlay p = plays.findById(playId);
         if (p == null || p.memberId() != memberId || !p.game().equals(game.name())) {
@@ -145,6 +155,10 @@ public class ScorePlayService {
         if (game == ScoreGame.CATCH) {
             ScoreRules.CatchSummary s = new ScoreRules.CatchSummary(score, a, b, c);
             reason = ScoreRules.checkCatch(s, elapsed, decode(p.specials()).size());
+            detail = toJson(s);
+        } else if (game == ScoreGame.RUN) {
+            ScoreRules.RunSummary s = new ScoreRules.RunSummary(score, a, b, c, d == 1);
+            reason = ScoreRules.checkRun(s, elapsed);
             detail = toJson(s);
         } else {
             ScoreRules.MergeSummary s = new ScoreRules.MergeSummary(score, a, b, c);

@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * 점수형 게임 API. game = catch(친구 잡기) | merge(알약 합치기).
- * 종료 요약: catch → hits, specialHits, sleepyHits / merge → drops, merges, maxTier.
+ * 종료 요약: catch → hits, specialHits, sleepyHits / merge → drops, merges, maxTier
+ * / run → coins, stomps, timeMs, cleared.
  */
 @RestController
 public class PlayScoreGameController {
@@ -20,7 +21,9 @@ public class PlayScoreGameController {
                                 @Min(0) @Max(100000) int hits, @Min(0) @Max(100) int specialHits,
                                 @Min(0) @Max(100000) int sleepyHits,
                                 @Min(0) @Max(100000) int drops, @Min(0) @Max(100000) int merges,
-                                @Min(0) @Max(100) int maxTier) {
+                                @Min(0) @Max(100) int maxTier,
+                                @Min(0) @Max(1000) int coins, @Min(0) @Max(1000) int stomps,
+                                @Min(0) @Max(600000) int timeMs, boolean cleared) {
     }
 
     private final ScorePlayService service;
@@ -39,8 +42,11 @@ public class PlayScoreGameController {
                                                 @Valid @RequestBody FinishRequest r) {
         ScoreGame g = ScoreGame.of(game);
         long memberId = PlayContext.current().memberId();
-        return g == ScoreGame.CATCH
-                ? service.finish(memberId, g, playId, r.score(), r.hits(), r.specialHits(), r.sleepyHits())
-                : service.finish(memberId, g, playId, r.score(), r.drops(), r.merges(), r.maxTier());
+        return switch (g) {
+            case CATCH -> service.finish(memberId, g, playId, r.score(), r.hits(), r.specialHits(), r.sleepyHits());
+            case MERGE -> service.finish(memberId, g, playId, r.score(), r.drops(), r.merges(), r.maxTier());
+            case RUN -> service.finish(memberId, g, playId, r.score(), r.coins(), r.stomps(), r.timeMs(),
+                    r.cleared() ? 1 : 0);
+        };
     }
 }

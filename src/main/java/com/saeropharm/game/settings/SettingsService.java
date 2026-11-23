@@ -33,6 +33,16 @@ public class SettingsService {
         def("chance.special", "1", v -> isIntIn(v, 0, 5));
         def("game.catch.dailyPlays", "3", v -> isIntIn(v, 0, 20));
         def("game.merge.dailyPlays", "3", v -> isIntIn(v, 0, 20));
+        def("game.run.dailyPlays", "3", v -> isIntIn(v, 0, 20));
+        // 게임별 적용 여부(사이트마다 골라서 붙인다). 새 게임은 기본 꺼짐.
+        def("game.claw.enabled", "true", SettingsService::isBool);
+        def("game.catch.enabled", "true", SettingsService::isBool);
+        def("game.merge.enabled", "true", SettingsService::isBool);
+        def("game.run.enabled", "false", SettingsService::isBool);
+    }
+
+    public boolean getBool(String siteId, String key) {
+        return Boolean.parseBoolean(raw(siteId).get(key));
     }
 
     /** 정수 설정 하나(SiteSettings에 없는 게임별 값). */

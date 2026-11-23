@@ -20,15 +20,24 @@ export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: 
   const canDraw = me.remaining > 0;
   const catchLeft = me.games?.catch?.playsLeft ?? 0;
   const mergeLeft = me.games?.merge?.playsLeft ?? 0;
+  const runLeft = me.games?.run?.playsLeft ?? 0;
+  // 사이트 설정에서 켠 게임만 보여 준다(값이 없으면 켜진 것으로 본다)
+  const on = {
+    claw: me.clawEnabled !== false,
+    catch: me.games?.catch?.enabled !== false,
+    merge: me.games?.merge?.enabled !== false,
+    run: me.games?.run?.enabled === true,
+  };
 
   const close = el('button', { className: 'icon-btn', 'data-action': 'close', 'aria-label': '닫기' }, '✕');
   close.addEventListener('click', h.onClose);
   const header = el('header', { className: 'top' }, el('span', { className: 'chip name' }, me.displayName), close);
 
   const status = el('div', { className: 'status-row' },
-    el('span', { className: 'chip accent' }, `오늘 뽑기 ${me.remaining}`),
-    el('span', { className: 'chip' }, `친구 잡기 ${catchLeft}판`),
-    el('span', { className: 'chip' }, `알약 ${mergeLeft}판`));
+    on.claw ? el('span', { className: 'chip accent' }, `오늘 뽑기 ${me.remaining}`) : null,
+    on.catch ? el('span', { className: 'chip' }, `친구 잡기 ${catchLeft}판`) : null,
+    on.merge ? el('span', { className: 'chip' }, `알약 ${mergeLeft}판`) : null,
+    on.run ? el('span', { className: 'chip' }, `달리기 ${runLeft}판`) : null);
 
   const drawCard = el('button', { className: 'game-tile green', 'data-action': 'draw', disabled: !canDraw },
     art('machine'),
@@ -62,7 +71,21 @@ export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: 
     if (mergeLeft > 0) h.onPlay('merge');
   });
 
-  const games = el('section', { className: 'game-grid' }, drawCard, catchCard, mergeCard);
+  const runArt = el('span', { className: 'art art-run' });
+  const hero = characterUrl('#FFCF4A', 96, 'happy');
+  if (hero) runArt.append(el('img', { className: 'tile-hero', src: hero, alt: '' }));
+  const runCard = el('button', { className: 'game-tile wide run', 'data-game': 'run', disabled: runLeft <= 0 },
+    runArt,
+    el('span', { className: 'tile-text' },
+      el('b', {}, '새로 달리기'),
+      el('small', {}, '달리고 점프해 세균을 밟고 약국까지! (맛보기)'),
+      el('span', { className: runLeft > 0 ? 'chip accent' : 'chip' }, runLeft > 0 ? `${runLeft}판 남음` : '내일 또!')));
+  runCard.addEventListener('click', () => {
+    if (runLeft > 0) h.onPlay('run');
+  });
+
+  const games = el('section', { className: 'game-grid' },
+    on.claw ? drawCard : null, on.catch ? catchCard : null, on.merge ? mergeCard : null, on.run ? runCard : null);
 
   root.append(header, status, games, rankingCard(ranking, h.onRankings), boardsSection(me, h));
 

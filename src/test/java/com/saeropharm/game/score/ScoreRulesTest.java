@@ -44,4 +44,17 @@ class ScoreRulesTest {
         assertThat(ScorePlayService.encode(java.util.List.of())).isNull();
         assertThat(ScorePlayService.decode(null)).isEmpty();
     }
+
+    @Test
+    void run_scoreFormula_andChecks() {
+        assertThat(ScoreRules.runScore(10, 2, 40_000, true)).isEqualTo(100 + 60 + 300 + 50 * 5);
+        assertThat(ScoreRules.runScore(10, 2, 40_000, false)).isEqualTo(160);
+        int ok = ScoreRules.runScore(12, 3, 30_000, true);
+        assertThat(ScoreRules.checkRun(new ScoreRules.RunSummary(ok, 12, 3, 30_000, true), 33_000)).isNull();
+        assertThat(ScoreRules.checkRun(new ScoreRules.RunSummary(ok, 12, 3, 30_000, true), 10_000)).isEqualTo("TIME_MISMATCH");
+        int fast = ScoreRules.runScore(1, 0, 5_000, true);
+        assertThat(ScoreRules.checkRun(new ScoreRules.RunSummary(fast, 1, 0, 5_000, true), 9_000)).isEqualTo("TOO_FAST");
+        assertThat(ScoreRules.checkRun(new ScoreRules.RunSummary(9999, 12, 3, 30_000, true), 33_000)).isEqualTo("SCORE_MISMATCH");
+        assertThat(ScoreRules.checkRun(new ScoreRules.RunSummary(0, 999, 0, 30_000, false), 33_000)).isEqualTo("TOO_MANY");
+    }
 }

@@ -2,8 +2,9 @@ import { CATCH_DURATION_MS, POINTS, SPECIAL_VISIBLE_MS } from './catch/catchEngi
 import { el } from './dom';
 import { MERGE_POINTS, TIERS, TOP_BONUS } from './merge/mergeRules';
 import type { Me } from './types';
+import { POINTS as RUN_POINTS, TIME_LIMIT_MS } from './run/runStage';
 
-export type HelpTopic = 'claw' | 'catch' | 'merge';
+export type HelpTopic = 'claw' | 'catch' | 'merge' | 'run';
 
 interface HelpSection {
   title: string;
@@ -57,6 +58,23 @@ export function helpContent(topic: HelpTopic, me: Me | null): HelpSection[] {
         { title: '알아 두세요', lines: [
           `하루 ${catchPlays}판까지 할 수 있어요. 도중에 나가면 그 판은 무효이고 판수는 줄지 않아요.`,
           '점수는 서버가 다시 확인해요. 비정상 기록은 랭킹에 반영되지 않아요.',
+        ] },
+      ];
+    case 'run':
+      return [
+        { title: '이렇게 해요 (맛보기 1스테이지)', lines: [
+          '◀ ▶ 버튼으로 달리고, 점프 버튼으로 뛰어요. 길게 누르면 높이, 짧게 누르면 낮게 뛰어요. PC는 방향키와 스페이스.',
+          `${TIME_LIMIT_MS / 1000}초 안에 스테이지 끝의 약국 문에 도착하면 클리어!`,
+        ] },
+        { title: '점수', lines: [
+          `비타민 +${RUN_POINTS.coin}점 · 십자 상자를 아래에서 치면 비타민이 나와요.`,
+          `세균을 위에서 밟으면 +${RUN_POINTS.stomp}점. 옆에서 닿으면 끝나요.`,
+          `클리어 보너스 +${RUN_POINTS.clear}점, 남은 시간 1초마다 +${RUN_POINTS.timeBonusPerSec}점.`,
+        ] },
+        { title: '알아 두세요', lines: [
+          '마스크를 쓰면 세균에 한 번 닿아도 버틸 수 있어요.',
+          '구멍에 떨어지거나 시간이 끝나면 그때까지의 점수로 끝나요.',
+          '점수는 서버가 다시 확인하고, 달리기만의 주간·월간 랭킹에 올라가요.',
         ] },
       ];
     case 'merge':

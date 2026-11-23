@@ -120,10 +120,12 @@ function tierIconPx(w: number, h: number): number {
   return Math.round(12 + 22 * (Math.max(w, h) / 184));
 }
 
-const GAME_TITLE: Record<ScoreGameKey, string> = { catch: '친구 잡기', merge: '알약 합치기' };
+const GAME_TITLE: Record<ScoreGameKey, string> = { catch: '친구 잡기', merge: '알약 합치기', run: '새로 달리기' };
 
 function gameError(error: unknown) {
-  if (error instanceof ApiError && error.code === 'NO_PLAYS') {
+  if (error instanceof ApiError && error.code === 'GAME_DISABLED') {
+    showMessage('지금은 쓸 수 없는 게임이에요', '다른 게임을 즐겨 주세요.');
+  } else if (error instanceof ApiError && error.code === 'NO_PLAYS') {
     showMessage('오늘 판수를 다 썼어요', '내일 또 만나요!');
   } else if (error instanceof ApiError && error.code === 'TOO_MANY_RESTARTS') {
     showMessage('오늘은 다시 시작할 수 없어요', '내일 또 만나요!');
@@ -161,7 +163,7 @@ async function playScoreGame(game: ScoreGameKey) {
         onAdClick: (card) => void handleAdClick(api, card, post),
         onAgain: () => void playScoreGame(game),
         onRankings: () => {
-          rankingMetric = game === 'catch' ? 'CATCH' : 'MERGE';
+          rankingMetric = game === 'catch' ? 'CATCH' : game === 'run' ? 'RUN' : 'MERGE';
           rankingPeriod = 'MONTH';
           void rankings();
         },
@@ -177,7 +179,26 @@ async function playScoreGame(game: ScoreGameKey) {
     void home();
   });
 
-  if (game === 'catch') {
+  if (game === 'run') {
+    const { startRun } = await import('./run/runScene');
+    const timeEl = el('b', { className: 'timer-pill' }, '⏱ 1:30');
+    const coinEl = el('b', { className: 'score-pill' }, '💊 0');
+    const shieldEl = el('span', { className: 'chip' }, '');
+    shieldEl.hidden = true;
+    stage.append(el('div', { className: 'catch-hud' }, timeEl, shieldEl, coinEl));
+    const handle = startRun(stage, {
+      onTick: (t) => {
+        const sec = Math.ceil(t.leftMs / 1000);
+        timeEl.textContent = `⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+        coinEl.textContent = `💊 ${t.coins}`;
+        shieldEl.hidden = !t.shield;
+        shieldEl.textContent = '😷 마스크';
+      },
+      onDone: (t) => void done(t),
+    });
+    stage.append(el('p', { className: 'hint' }, '◀ ▶로 이동, 점프로 뛰어요. 세균은 위에서 밟고, 구멍은 조심! (PC: 방향키·스페이스)'));
+    stop = handle.stop;
+  } else if (game === 'catch') {
     const { startCatch } = await import('./catch/catchScene');
     stop = startCatch(stage, start, (r) => void done(r));
   } else {

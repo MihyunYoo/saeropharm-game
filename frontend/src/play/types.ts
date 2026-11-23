@@ -13,10 +13,12 @@ export interface Me {
   activeBoardId: number | null;
   boards: BoardSummary[];
   guide: { rates: { common: number; rare: number; legend: number }; noCarryOver: boolean };
-  games: Record<ScoreGameKey, { playsLeft: number; dailyPlays: number }>;
+  games: Partial<Record<ScoreGameKey, { enabled?: boolean; playsLeft: number; dailyPlays: number }>>;
+  /** 새로팜 뽑기 적용 여부(사이트 설정) */
+  clawEnabled?: boolean;
 }
 
-export type ScoreGameKey = 'catch' | 'merge';
+export type ScoreGameKey = 'catch' | 'merge' | 'run';
 
 export interface GameStart {
   playId: number;
@@ -44,6 +46,10 @@ export interface GameFinish {
 
 export interface FinishSummary {
   score: number;
+  coins?: number;
+  stomps?: number;
+  timeMs?: number;
+  cleared?: boolean;
   hits?: number;
   specialHits?: number;
   sleepyHits?: number;

@@ -27,6 +27,52 @@ public final class ScoreRules {
     /** 1초에 떨어뜨릴 수 있는 알약 수 상한(낙하 대기시간 0.5초 기준 + 여유) */
     public static final int MERGE_MAX_DROPS_PER_SEC = 3;
 
+    // 새로 달리기(플랫포머 맛보기 1스테이지): 화면 frontend/src/play/run/runStage.ts 와 같은 값
+    public static final int RUN_TIME_LIMIT_MS = 90_000;
+    public static final int RUN_MAX_COINS = 60;
+    public static final int RUN_MAX_STOMPS = 20;
+    public static final int RUN_COIN = 10;
+    public static final int RUN_STOMP = 30;
+    public static final int RUN_CLEAR = 300;
+    public static final int RUN_TIME_BONUS_PER_SEC = 5;
+    /** 가장 빠른 클리어로 볼 수 있는 시간(스테이지 길이 기준) */
+    public static final int RUN_MIN_CLEAR_MS = 12_000;
+
+    public record RunSummary(int score, int coins, int stomps, int timeMs, boolean cleared) {
+    }
+
+    public static int runScore(int coins, int stomps, int timeMs, boolean cleared) {
+        int s = coins * RUN_COIN + stomps * RUN_STOMP;
+        if (cleared) {
+            int leftSec = Math.max(0, (RUN_TIME_LIMIT_MS - timeMs) / 1000);
+            s += RUN_CLEAR + leftSec * RUN_TIME_BONUS_PER_SEC;
+        }
+        return s;
+    }
+
+    public static String checkRun(RunSummary s, long elapsedMs) {
+        if (s.coins() < 0 || s.stomps() < 0 || s.timeMs() < 0) {
+            return "NEGATIVE";
+        }
+        if (s.coins() > RUN_MAX_COINS || s.stomps() > RUN_MAX_STOMPS) {
+            return "TOO_MANY";
+        }
+        if (s.timeMs() > RUN_TIME_LIMIT_MS + 1_000) {
+            return "TIME_OVER";
+        }
+        // 화면이 말한 플레이 시간이 서버가 본 시간보다 길 수 없다(카운트다운·통신 여유 2초)
+        if (s.timeMs() > elapsedMs + 2_000) {
+            return "TIME_MISMATCH";
+        }
+        if (s.cleared() && s.timeMs() < RUN_MIN_CLEAR_MS) {
+            return "TOO_FAST";
+        }
+        if (s.score() != runScore(s.coins(), s.stomps(), s.timeMs(), s.cleared())) {
+            return "SCORE_MISMATCH";
+        }
+        return null;
+    }
+
     public record CatchSummary(int score, int hits, int specialHits, int sleepyHits) {
     }
 

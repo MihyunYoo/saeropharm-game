@@ -25,6 +25,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body {
   font-family: "Noto Sans KR", -apple-system, "Apple SD Gothic Neo", sans-serif;
@@ -340,3 +341,17 @@ button:disabled { cursor: default; }
 .prize-pill { word-break: keep-all; }
 /* 그림 엔진으로 그린 친구에는 예전 CSS 친구의 배경·그림자를 쓰지 않는다(졸린 친구가 회색 네모로 보이던 문제) */
 .hole.up.sleepy .friend.painted, .hole.up.special .friend.painted, .hole .friend.painted { background: none; box-shadow: none; border-radius: 0; }
+
+/* ---- 새로 달리기 ---- */
+.run-stage { display: grid; gap: 10px; }
+.run-canvas { display: flex; justify-content: center; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); touch-action: none; }
+.run-canvas canvas { max-width: 100%; height: auto; display: block; }
+.run-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; user-select: none; -webkit-user-select: none; touch-action: none; }
+.run-dirs { display: flex; gap: 10px; }
+.run-btn { border: 0; color: #fff; font-weight: 900; box-shadow: 0 5px 0 rgba(23,48,42,.35); -webkit-tap-highlight-color: transparent; }
+.run-btn.dir { width: 72px; height: 72px; border-radius: 50%; font-size: 26px; background: linear-gradient(180deg, #3aa98a, var(--green)); }
+.run-btn.jump { width: 104px; height: 104px; border-radius: 50%; font-size: 22px; background: radial-gradient(circle at 40% 35%, #ffb27a, var(--accent) 60%, var(--accent-dark)); box-shadow: 0 6px 0 #9a4a16; }
+.run-btn.on { transform: translateY(3px); box-shadow: 0 2px 0 rgba(23,48,42,.35); }
+.art-run { position: relative; background: linear-gradient(180deg, #9ed8f0 0 60%, #8ee07a 60% 66%, #b38a5e 66%); border-radius: 14px; }
+.art-run .tile-hero { position: absolute; left: 22%; bottom: 30%; width: 34%; animation: hop 1.2s ease-in-out infinite; }
+@keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-38%); } }

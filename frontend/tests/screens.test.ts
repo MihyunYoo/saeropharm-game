@@ -78,6 +78,17 @@ describe('홈 화면', () => {
     expect(onRankings).toHaveBeenCalledOnce();
   });
 
+  it('사이트에서 끈 게임은 홈에 나오지 않고, 켠 새 게임(달리기)은 나온다', () => {
+    const m = { ...me(1), clawEnabled: false,
+      games: { catch: { enabled: false, playsLeft: 3, dailyPlays: 3 }, merge: { enabled: true, playsLeft: 3, dailyPlays: 3 },
+        run: { enabled: true, playsLeft: 2, dailyPlays: 3 } } };
+    renderHome(mount(), m, { onDraw: vi.fn(), onPlay: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
+    expect(root.querySelector('[data-action="draw"]')).toBeNull();
+    expect(root.querySelector('[data-game="catch"]')).toBeNull();
+    expect(root.querySelector('[data-game="merge"]')).not.toBeNull();
+    expect(root.querySelector('[data-game="run"]')?.textContent).toContain('2판 남음');
+  });
+
   it('사용자 문자열은 HTML로 해석하지 않는다', () => {
     const evil = { ...me(1), displayName: '<img src=x onerror=alert(1)>' };
     renderHome(mount(), evil, { onDraw: vi.fn(), onPlay: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });

@@ -83,6 +83,7 @@ public class DrawService {
         if (!s.open() && !m.rankExcluded()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "SITE_CLOSED", "아직 오픈 전이에요.");
         }
+        requireClawEnabled(m.siteId());
         int remaining = chances.remaining(memberId);
         if (remaining <= 0) {
             throw new ApiException(HttpStatus.CONFLICT, "NO_CHANCE", "오늘 남은 기회가 없어요.");
@@ -138,6 +139,7 @@ public class DrawService {
         if (!s.open() && !m.rankExcluded()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "SITE_CLOSED", "아직 오픈 전이에요.");
         }
+        requireClawEnabled(m.siteId());
         if (chances.remaining(memberId) <= 0) {
             throw new ApiException(HttpStatus.CONFLICT, "NO_CHANCE", "오늘 남은 기회가 없어요.");
         }
@@ -199,6 +201,12 @@ public class DrawService {
 
         return new DrawResult(row.id, board.id(), toDto(picked), out.isNew(), ownedAfter, newLines, boardCompleted,
                 chances.remaining(memberId), ad.map(DrawService::toDto).orElse(null), rewardList);
+    }
+
+    private void requireClawEnabled(String siteId) {
+        if (!settings.getBool(siteId, "game.claw.enabled")) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "GAME_DISABLED", "이 사이트에서는 쓰지 않는 게임이에요.");
+        }
     }
 
     private DrawOutcome fromOffer(long memberId, long boardId, long offerId, Integer pick, List<CellView> views,

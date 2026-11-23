@@ -53,10 +53,12 @@ public class PlayMeController {
         Map<String, Object> games = new LinkedHashMap<>();
         for (ScoreGame g : ScoreGame.values()) {
             games.put(g.name().toLowerCase(), Map.of(
+                    "enabled", settings.getBool(m.siteId(), g.enabledKey()),
                     "playsLeft", scoreGames.playsLeft(m.id(), m.siteId(), g),
                     "dailyPlays", settings.getInt(m.siteId(), g.dailyPlaysKey)));
         }
         body.put("games", games);
+        body.put("clawEnabled", settings.getBool(m.siteId(), "game.claw.enabled"));
         body.put("guide", Map.of(
                 "rates", Map.of("common", s.weightCommon(), "rare", s.weightRare(), "legend", s.weightLegend()),
                 "noCarryOver", true));

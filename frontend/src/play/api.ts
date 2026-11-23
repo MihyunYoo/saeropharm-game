@@ -59,7 +59,8 @@ export function createApi({ fetchFn = fetch.bind(window), onExpired, base = '' }
     startGame: (game: ScoreGameKey) => call<GameStart>('POST', `/api/play/games/${game}/start`),
     finishGame: (game: ScoreGameKey, playId: number, summary: FinishSummary) =>
       call<GameFinish>('POST', `/api/play/games/${game}/plays/${playId}/finish`, {
-        hits: 0, specialHits: 0, sleepyHits: 0, drops: 0, merges: 0, maxTier: 0, ...summary,
+        hits: 0, specialHits: 0, sleepyHits: 0, drops: 0, merges: 0, maxTier: 0, coins: 0, stomps: 0, timeMs: 0,
+        cleared: false, ...summary,
       }),
     rewards: () => call<{ items: Reward[] }>('GET', '/api/play/rewards'),
     rankings: (metric: string, period: string) =>

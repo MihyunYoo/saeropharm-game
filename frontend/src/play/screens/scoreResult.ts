@@ -9,7 +9,7 @@ export interface ScoreResultHandlers {
   onHome: () => void;
 }
 
-const TITLE: Record<string, string> = { catch: '친구 잡기', merge: '알약 합치기' };
+const TITLE: Record<string, string> = { catch: '친구 잡기', merge: '알약 합치기', run: '새로 달리기' };
 
 /**
  * 점수형 게임 결과(기획안 SB-07). 큰 점수, 이번 달·이번 주 순위 배지, 받은 보상, 오늘의 상품, 다음 행동.

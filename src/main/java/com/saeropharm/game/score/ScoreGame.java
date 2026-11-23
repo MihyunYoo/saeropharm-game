@@ -8,7 +8,13 @@ import org.springframework.http.HttpStatus;
 /** 점수형 게임 종류. 판수 설정 키와 랭킹 지표를 함께 가진다. */
 public enum ScoreGame {
     CATCH("game.catch.dailyPlays", RankingService.CATCH),
-    MERGE("game.merge.dailyPlays", RankingService.MERGE);
+    MERGE("game.merge.dailyPlays", RankingService.MERGE),
+    RUN("game.run.dailyPlays", RankingService.RUN);
+
+    /** 적용 여부 설정 키 */
+    public String enabledKey() {
+        return "game." + name().toLowerCase(Locale.ROOT) + ".enabled";
+    }
 
     public final String dailyPlaysKey;
     public final String metric;

@@ -38,6 +38,11 @@ public class ConsoleSettingsController {
         LABELS.put("chance.special", "특별한 친구를 잡으면 주는 뽑기 기회 (하루 첫 번째만)");
         LABELS.put("game.catch.dailyPlays", "친구 잡기 하루 판수");
         LABELS.put("game.merge.dailyPlays", "알약 합치기 하루 판수");
+        LABELS.put("game.run.dailyPlays", "새로 달리기 하루 판수");
+        LABELS.put("game.claw.enabled", "게임 적용: 새로팜 뽑기");
+        LABELS.put("game.catch.enabled", "게임 적용: 친구 잡기");
+        LABELS.put("game.merge.enabled", "게임 적용: 알약 합치기");
+        LABELS.put("game.run.enabled", "게임 적용: 새로 달리기 (맛보기)");
     }
 
     private final SettingsService settings;
