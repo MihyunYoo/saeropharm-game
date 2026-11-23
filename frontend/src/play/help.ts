@@ -4,7 +4,7 @@ import { MERGE_POINTS, TIERS, TOP_BONUS } from './merge/mergeRules';
 import type { Me } from './types';
 import { POINTS as RUN_POINTS, TIME_LIMIT_MS } from './run/runStage';
 
-export type HelpTopic = 'claw' | 'catch' | 'merge' | 'run';
+export type HelpTopic = 'claw' | 'claw3d' | 'catch' | 'merge' | 'run';
 
 interface HelpSection {
   title: string;
@@ -17,6 +17,19 @@ export function helpContent(topic: HelpTopic, me: Me | null): HelpSection[] {
   const catchPlays = me?.games?.catch?.dailyPlays ?? 3;
   const mergePlays = me?.games?.merge?.dailyPlays ?? 3;
   switch (topic) {
+    case 'claw3d': {
+      const [, ...rest] = helpContent('claw', me);
+      return [
+        { title: '이렇게 해요 (3D 인형뽑기)', lines: [
+          '조이스틱 손잡이를 끌거나 방향키로 집게를 앞뒤·좌우로 옮겨요. 위 = 안쪽, 아래 = 앞쪽.',
+          '내리기 버튼(스페이스)을 누르면 집게가 내려가 캡슐을 집어요. 바닥의 주황 고리가 집게 바로 아래예요.',
+          '캡슐 가운데를 잘 맞추면 꽉 잡혀("잡았다!") 출구로 옮겨 떨어뜨려요("획득!"). 조금 빗나가면 들다 놓치고("아깝다!"), 많이 빗나가면 빈 집게("다시!").',
+          '놓쳐도 기회는 그대로예요. 집게는 움직이는 시간(30초) 안에 몇 번이든 다시 내릴 수 있어요. 시간이 끝나면 가장 가까운 캡슐을 자동으로 집어요(꽝 없음).',
+          '앞뒤 거리가 헷갈리면 "옆에서 보기"로 시점을 바꿔 보세요. 집게는 줄에 매달려 있어서 급히 움직이면 흔들려요.',
+        ] },
+        ...rest,
+      ];
+    }
     case 'claw':
       return [
         { title: '이렇게 해요', lines: [

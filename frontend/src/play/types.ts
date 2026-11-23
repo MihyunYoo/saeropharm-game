@@ -16,6 +16,8 @@ export interface Me {
   games: Partial<Record<ScoreGameKey, { enabled?: boolean; playsLeft: number; dailyPlays: number }>>;
   /** 새로팜 뽑기 적용 여부(사이트 설정) */
   clawEnabled?: boolean;
+  /** 뽑기 화면을 3D 인형뽑기로 보여 줄지(사이트 설정) */
+  claw3d?: boolean;
 }
 
 export type ScoreGameKey = 'catch' | 'merge' | 'run';

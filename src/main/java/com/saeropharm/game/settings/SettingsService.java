@@ -39,6 +39,8 @@ public class SettingsService {
         def("game.catch.enabled", "true", SettingsService::isBool);
         def("game.merge.enabled", "true", SettingsService::isBool);
         def("game.run.enabled", "false", SettingsService::isBool);
+        // 뽑기 화면: 켜면 3D 인형뽑기(십자 버튼으로 집게 이동 → 내리기), 끄면 2D 타이밍 뽑기
+        def("game.claw.view3d", "false", SettingsService::isBool);
     }
 
     public boolean getBool(String siteId, String key) {

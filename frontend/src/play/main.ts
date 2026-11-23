@@ -56,10 +56,14 @@ async function home() {
 }
 
 async function claw() {
-  const { startClaw } = await import('./claw/clawScene');
+  // 사이트 설정에 따라 3D 인형뽑기(조이스틱) 또는 2D 타이밍 뽑기. 3D 엔진은 이때만 불러온다
+  const use3d = me?.claw3d === true;
+  const startClaw = use3d
+    ? (await import('./claw/claw3dScene')).startClaw3d
+    : (await import('./claw/clawScene')).startClaw;
   clear(root);
   const back = el('button', { className: 'icon-btn', 'aria-label': '뒤로' }, '←');
-  const [clawHelp, clawHelpPanel] = helpToggle('claw', me);
+  const [clawHelp, clawHelpPanel] = helpToggle(use3d ? 'claw3d' : 'claw', me);
   root.append(el('header', { className: 'top' }, back, el('div', { className: 'title-row' }, el('h2', {}, '새로팜 뽑기'), clawHelp),
     el('span', { className: 'chip accent' }, `남은 기회 ${me?.remaining ?? 0}`)), clawHelpPanel);
   const stage = el('div', { className: 'claw-stage' });

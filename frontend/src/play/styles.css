@@ -355,3 +355,24 @@ button:disabled { cursor: default; }
 .art-run { position: relative; background: linear-gradient(180deg, #9ed8f0 0 60%, #8ee07a 60% 66%, #b38a5e 66%); border-radius: 14px; }
 .art-run .tile-hero { position: absolute; left: 22%; bottom: 30%; width: 34%; animation: hop 1.2s ease-in-out infinite; }
 @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-38%); } }
+
+/* ---------- 3D 인형뽑기(픽셀 3D) ---------- */
+.claw3d { position: relative; flex-direction: column; align-items: center; }
+.claw3d-gl { display: block; border-radius: 14px; background: linear-gradient(#2E9479, #1F6F5C); box-shadow: 0 6px 0 #17302A33; touch-action: none; }
+.claw3d-overlay { position: absolute; inset: 0; pointer-events: none; }
+.claw3d-timer { position: absolute; left: 10px; bottom: 10px; padding: 3px 8px; border-radius: 6px; background: #17302A; color: #FFCF4A; font: 900 18px/1 ui-monospace, Menlo, monospace; letter-spacing: 1px; text-shadow: 0 0 6px #FFCF4A99; }
+.claw3d-timer.low { color: #FF7A6B; text-shadow: 0 0 6px #FF7A6B; }
+.claw3d-view { pointer-events: auto; position: absolute; right: 10px; bottom: 8px; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 800; color: #17302A; background: #FFFDF8; box-shadow: 0 3px 0 #17302A33; }
+.claw3d-badge { position: absolute; transform: translate(-50%, -50%); font-size: 26px; font-weight: 900; white-space: nowrap; text-shadow: -2px -2px 0 #FFFDF8, 2px -2px 0 #FFFDF8, -2px 2px 0 #FFFDF8, 2px 2px 0 #FFFDF8, 0 4px 4px rgba(23,48,42,.35); animation: claw3d-pop 1.3s ease-out forwards; }
+@keyframes claw3d-pop { 0% { transform: translate(-50%, -30%) scale(.4); opacity: 0; } 15% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(-50%, -110%) scale(1); opacity: 0; } }
+
+/* 조작판: 진짜 기계처럼 공 손잡이 조이스틱 + 둥근 돔 버튼 */
+.claw3d-panel { align-self: stretch; display: flex; align-items: center; justify-content: space-around; gap: 16px; padding: 16px 18px 20px; border-radius: 18px; background: linear-gradient(#FFCF4A, #F2B705); box-shadow: inset 0 3px 0 #FFE89A, inset 0 -5px 0 #C99400, 0 6px 14px rgba(23,48,42,.2); }
+.joy { position: relative; width: 112px; height: 112px; border-radius: 50%; touch-action: none; cursor: grab; background: radial-gradient(circle at 50% 50%, #17302A 0 22%, #3B4A46 23% 30%, #C8D3CF 31% 58%, #8A9A95 59% 63%, #FFFDF8 64% 66%, transparent 67%); }
+.joy::before { content: ''; position: absolute; inset: 8%; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 40deg, #17302A22 40deg 50deg, transparent 50deg 130deg, #17302A22 130deg 140deg, transparent 140deg 220deg, #17302A22 220deg 230deg, transparent 230deg 310deg, #17302A22 310deg 320deg, transparent 320deg); }
+.joy-shaft { position: absolute; left: 50%; top: 50%; width: 10px; height: 36px; border-radius: 5px; background: linear-gradient(90deg, #6E7E79, #E9EFED, #6E7E79); transform-origin: 50% 100%; transform: translate(-50%, -100%); opacity: 0; }
+.joy-ball { position: absolute; left: calc(50% - 26px); top: calc(50% - 26px); width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFFFFF 0 8%, #FF8A7A 9% 25%, #E8584F 55%, #A8322B 100%); box-shadow: 0 6px 8px rgba(23,48,42,.45); transition: transform .08s ease-out; }
+.joy.held .joy-ball { transition: none; }
+.drop-btn { width: 108px; height: 108px; border-radius: 50%; border: 6px solid #FFFDF8; color: #fff; font-size: 22px; font-weight: 900; text-shadow: 0 2px 0 #9a4a16; background: radial-gradient(circle at 40% 32%, #FFD0A8 0 10%, #FF9A55 25%, var(--accent) 60%, var(--accent-dark)); box-shadow: 0 8px 0 #9a4a16, 0 14px 20px rgba(154,74,22,.35), inset 0 -6px 10px rgba(0,0,0,.15); }
+.drop-btn:active:not(:disabled), .drop-btn.pressed { transform: translateY(5px); box-shadow: 0 3px 0 #9a4a16, inset 0 -3px 6px rgba(0,0,0,.2); }
+.drop-btn:disabled { filter: grayscale(.55) brightness(1.08); opacity: .85; }

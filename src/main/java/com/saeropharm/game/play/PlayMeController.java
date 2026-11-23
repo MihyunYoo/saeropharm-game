@@ -59,6 +59,7 @@ public class PlayMeController {
         }
         body.put("games", games);
         body.put("clawEnabled", settings.getBool(m.siteId(), "game.claw.enabled"));
+        body.put("claw3d", settings.getBool(m.siteId(), "game.claw.view3d"));
         body.put("guide", Map.of(
                 "rates", Map.of("common", s.weightCommon(), "rare", s.weightRare(), "legend", s.weightLegend()),
                 "noCarryOver", true));

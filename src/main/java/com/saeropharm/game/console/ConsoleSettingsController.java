@@ -43,6 +43,7 @@ public class ConsoleSettingsController {
         LABELS.put("game.catch.enabled", "게임 적용: 친구 잡기");
         LABELS.put("game.merge.enabled", "게임 적용: 알약 합치기");
         LABELS.put("game.run.enabled", "게임 적용: 새로 달리기 (맛보기)");
+        LABELS.put("game.claw.view3d", "뽑기 화면: 3D 인형뽑기 (켜짐 = 3D · 꺼짐 = 2D)");
     }
 
     private final SettingsService settings;

@@ -14,6 +14,8 @@ DELETE FROM site_setting WHERE site_id = 'saeropharm';
 INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES ('saeropharm', 'site.open', 'true');
 -- 로컬 시연: 새 게임(새로 달리기 맛보기)도 켠다
 INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES ('saeropharm', 'game.run.enabled', 'true');
+-- 로컬 시연: 뽑기는 3D 인형뽑기 화면으로
+INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES ('saeropharm', 'game.claw.view3d', 'true');
 
 DELETE FROM board_cell WHERE board_id IN (SELECT id FROM board WHERE site_id = 'saeropharm');
 DELETE FROM board WHERE site_id = 'saeropharm';
