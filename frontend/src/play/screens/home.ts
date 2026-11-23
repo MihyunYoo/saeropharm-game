@@ -1,4 +1,5 @@
 import { art, daysLeftInMonth, num } from '../art';
+import { characterUrl } from '../paint';
 import { clear, el } from '../dom';
 import type { Me, Rankings, ScoreGameKey } from '../types';
 
@@ -37,8 +38,14 @@ export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: 
     if (canDraw) h.onDraw();
   });
 
+  // 친구 잡기 카드: 하늘·언덕 배경 위에 입체 새로가 구멍에서 고개를 내민다
+  const moleArt = art('mole');
+  const friend = characterUrl('#FFCF4A', 96, 'happy');
+  if (friend) {
+    moleArt.append(el('img', { className: 'tile-friend', src: friend, alt: '' }));
+  }
   const catchCard = el('button', { className: 'game-tile', 'data-game': 'catch', disabled: catchLeft <= 0 },
-    art('mole'),
+    moleArt,
     el('b', {}, '친구 잡기'),
     el('small', {}, catchLeft > 0 ? `30초 · ${catchLeft}판 남음` : '내일 또!'));
   catchCard.addEventListener('click', () => {

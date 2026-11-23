@@ -1,4 +1,5 @@
-import { art, daysLeftInMonth, num } from '../art';
+import { daysLeftInMonth, num } from '../art';
+import { characterUrl } from '../paint';
 import { clear, el } from '../dom';
 import type { Rankings } from '../types';
 
@@ -54,8 +55,11 @@ export function renderRankings(root: HTMLElement, data: Rankings, h: RankingHand
   const podium = el('div', { className: 'podium' });
   for (const place of [2, 1, 3]) {
     const row = data.items.find((r) => r.rank === place);
-    const charEl = art('podium-char');
-    charEl.style.color = PODIUM_COLORS[place - 1];
+    const size = place === 1 ? 72 : 58;
+    const url = characterUrl(PODIUM_COLORS[place - 1], size * 2, row ? 'happy' : 'silhouette');
+    const charEl = url
+      ? el('img', { className: 'art podium-img', src: url, alt: '', width: size, height: size })
+      : el('span', { className: 'art' });
     podium.append(el('div', { className: `step step-${place}${row ? '' : ' vacant'}` },
       place === 1 ? el('span', { className: 'crown', 'aria-hidden': 'true' }, '♛') : null,
       charEl,

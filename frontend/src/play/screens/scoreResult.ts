@@ -1,5 +1,5 @@
 import { num } from '../art';
-import { clear, el } from '../dom';
+import { clear, confetti, el } from '../dom';
 import type { AdCard, GameFinish } from '../types';
 
 export interface ScoreResultHandlers {
@@ -63,4 +63,5 @@ export function renderScoreResult(root: HTMLElement, r: GameFinish, h: ScoreResu
   next.addEventListener('click', r.playsLeft > 0 ? h.onAgain : h.onHome);
 
   root.append(hero, body.childElementCount > 0 ? body : '', el('div', { className: 'actions' }, rankBtn, next));
+  if (r.valid) confetti(hero, r.monthRank != null && r.monthRank <= 3 ? 44 : 24);
 }

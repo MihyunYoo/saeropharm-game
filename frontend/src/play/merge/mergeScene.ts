@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { dropSequence, mergeResult, TIERS, type MergeTally, type PillTier } from './mergeRules';
+import { drawPill, makeCanvas, sparkle } from '../paint';
 
 const W = 360;
 const H = 540;
@@ -51,15 +52,17 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
       sceneRef = this;
       TIERS.forEach((t, i) => drawPillTexture(this, `pill-${i}`, t));
       hooks.onTextures?.(TIERS.map((_, i) => this.textures.getBase64(`pill-${i}`)));
-      const g = this.add.graphics();
-      g.fillStyle(0xe9f6f2, 1).fillRoundedRect(JAR.left, 20, JAR.right - JAR.left, JAR.bottom - 20, 24);
-      g.lineStyle(WALL, 0x1f6f5c, 1).strokeRoundedRect(WALL / 2, 20, W - WALL, H - 20 - WALL / 2, 28);
-      this.add.text(W - 96, 28, '다음', { fontSize: '13px', color: '#4a5a55', fontStyle: 'bold' });
+      drawJarTexture(this);
+      this.add.image(W / 2, H / 2, 'jar-back');
+      this.add.image(W - 44, 40, 'next-bubble');
+      this.add.text(W - 76, 42, '다음', { fontSize: '13px', color: '#1F6F5C', fontStyle: 'bold' }).setOrigin(1, 0.5);
+      makeSparkTexture(this);
       this.line = this.add.rectangle(W / 2, LINE_Y, JAR.right - JAR.left - 8, 3, 0xf07a3a, 0.5);
 
       this.matter.world.setBounds(JAR.left, -400, JAR.right - JAR.left, JAR.bottom + 400, 64, true, true, false, true);
       this.preview = this.add.image(this.aimX, DROP_Y, `pill-${current}`).setAlpha(0.9);
-      this.nextIcon = this.add.image(W - 44, 40, `pill-${upcoming}`).setScale(0.55);
+      this.nextIcon = this.add.image(W - 44, 42, `pill-${upcoming}`).setScale(0.5).setDepth(3);
+      this.add.image(W / 2, H / 2, 'jar-front').setDepth(4);
 
       this.matter.world.on('collisionstart', (event: Phaser.Physics.Matter.Events.CollisionStartEvent) => {
         for (const pair of event.pairs) {
@@ -130,7 +133,19 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
         const ring = this.add.circle(x, y, size, 0xffffff, 0).setStrokeStyle(4, 0xffcf4a, 1);
         this.tweens.add({ targets: ring, scale: 1.4, alpha: 0, duration: 260, onComplete: () => ring.destroy() });
       }
-      const pop = this.add.text(x, y, `+${points}`, { fontSize: '18px', color: '#f07a3a', fontStyle: 'bold' })
+      // 합쳐질 때 반짝이 파티클과 화면 살짝 흔들림(높은 단계일수록 크게)
+      const burst = this.add.particles(x, y, 'spark', {
+        speed: { min: 60, max: 160 + (next ?? 9) * 14 }, lifespan: 520, scale: { start: 0.9, end: 0 },
+        rotate: { min: 0, max: 360 }, tint: [0xffffff, 0xffcf4a, 0xf07a3a, 0x9fd3f2], emitting: false,
+      }).setDepth(5);
+      burst.explode(10 + (next ?? 9) * 2);
+      this.time.delayedCall(700, () => burst.destroy());
+      if ((next ?? 9) >= 5) {
+        this.cameras.main.shake(140, 0.003 + (next ?? 9) * 0.0006);
+      }
+      const pop = this.add.text(x, y, `+${points}`, {
+        fontSize: '20px', color: '#F07A3A', fontStyle: '900', stroke: '#FFFDF8', strokeThickness: 5,
+      }).setDepth(6)
         .setOrigin(0.5);
       this.tweens.add({ targets: pop, y: y - 30, alpha: 0, duration: 600, onComplete: () => pop.destroy() });
       hooks.onScore({ ...tally }, reached);
@@ -199,110 +214,120 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
   };
 }
 
-const INK = 0x17302a;
+/** 유리 약병 용기: 뒤판(유리·눈금)과 앞판(반사광)으로 나눠 알약이 유리 안에 있는 것처럼 보이게 한다. */
+function drawJarTexture(scene: Phaser.Scene) {
+  const back = makeCanvas(W, H, 1);
+  const front = makeCanvas(W, H, 1);
+  if (!back.ctx || !front.ctx) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xe9f6f2, 1).fillRoundedRect(JAR.left, 20, JAR.right - JAR.left, JAR.bottom - 20, 24);
+    g.lineStyle(WALL, 0x1f6f5c, 1).strokeRoundedRect(WALL / 2, 20, W - WALL, H - 20 - WALL / 2, 28);
+    g.generateTexture('jar-back', W, H);
+    g.clear().generateTexture('jar-front', W, H);
+    g.fillStyle(0xfffdf8, 1).fillCircle(26, 26, 24).generateTexture('next-bubble', 52, 52);
+    g.destroy();
+    return;
+  }
+  const b = back.ctx;
+  // 바닥 그림자
+  const sh = b.createRadialGradient(W / 2, H - 4, 10, W / 2, H - 4, W * 0.5);
+  sh.addColorStop(0, 'rgba(23,48,42,0.25)');
+  sh.addColorStop(1, 'rgba(23,48,42,0)');
+  b.fillStyle = sh;
+  b.fillRect(0, H - 30, W, 30);
+  // 유리 안쪽(위는 밝고 아래로 갈수록 민트)
+  const glass = b.createLinearGradient(0, 20, 0, H);
+  glass.addColorStop(0, '#F7FDFB');
+  glass.addColorStop(1, '#CFEDE4');
+  b.fillStyle = glass;
+  roundRect(b, JAR.left, 20, JAR.right - JAR.left, JAR.bottom - 20, 24);
+  b.fill();
+  // 눈금
+  b.strokeStyle = 'rgba(31,111,92,0.18)';
+  b.lineWidth = 2;
+  for (let yy = 160; yy < JAR.bottom - 20; yy += 60) {
+    b.beginPath();
+    b.moveTo(JAR.left + 10, yy);
+    b.lineTo(JAR.left + 34, yy);
+    b.stroke();
+  }
+  // 초록 테두리(두께감)
+  const rim = b.createLinearGradient(0, 0, W, 0);
+  rim.addColorStop(0, '#2E9479');
+  rim.addColorStop(0.5, '#1F6F5C');
+  rim.addColorStop(1, '#17624F');
+  b.strokeStyle = rim;
+  b.lineWidth = WALL;
+  roundRect(b, WALL / 2, 20, W - WALL, H - 20 - WALL / 2, 28);
+  b.stroke();
+  scene.textures.addCanvas('jar-back', back.canvas);
 
-/** 단계별 알약 그림(정식 아트가 나오면 이미지로 바꾼다). 몸체 크기(w×h) 안에 그린다. */
+  const f = front.ctx;
+  // 왼쪽 세로 반사광과 오른쪽 가는 반사
+  const shine = f.createLinearGradient(JAR.left + 8, 0, JAR.left + 40, 0);
+  shine.addColorStop(0, 'rgba(255,255,255,0.0)');
+  shine.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+  shine.addColorStop(1, 'rgba(255,255,255,0.0)');
+  f.fillStyle = shine;
+  roundRect(f, JAR.left + 8, 60, 32, JAR.bottom - 110, 16);
+  f.fill();
+  f.fillStyle = 'rgba(255,255,255,0.35)';
+  roundRect(f, JAR.right - 22, 90, 8, 120, 4);
+  f.fill();
+  scene.textures.addCanvas('jar-front', front.canvas);
+
+  // "다음" 알약 말풍선
+  const bub = makeCanvas(56, 56, 1);
+  if (bub.ctx) {
+    const c = bub.ctx;
+    c.fillStyle = 'rgba(23,48,42,0.15)';
+    c.beginPath();
+    c.arc(28, 30, 25, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#FFFDF8';
+    c.beginPath();
+    c.arc(28, 28, 25, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#1F6F5C';
+    c.lineWidth = 3;
+    c.stroke();
+    scene.textures.addCanvas('next-bubble', bub.canvas);
+  }
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** 파티클용 작은 반짝이 별 */
+function makeSparkTexture(scene: Phaser.Scene) {
+  if (scene.textures.exists('spark')) return;
+  const { canvas, ctx } = makeCanvas(16, 16, 1);
+  if (ctx) {
+    sparkle(ctx, 8, 8, 7);
+    scene.textures.addCanvas('spark', canvas);
+  } else {
+    scene.make.graphics({ x: 0, y: 0 }, false).fillStyle(0xffffff, 1).fillCircle(4, 4, 4).generateTexture('spark', 8, 8);
+  }
+}
+
+/** 단계별 알약 그림: 그림 엔진(입체 음영·광택)으로 그린 캔버스를 텍스처로 쓴다. 캔버스가 없으면 단색 원. */
 function drawPillTexture(scene: Phaser.Scene, key: string, t: PillTier) {
   const pad = 4;
-  const g = scene.make.graphics({ x: 0, y: 0 }, false);
-  const x = pad;
-  const y = pad;
-  const { w, h } = t;
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  const line = Math.max(2, Math.min(w, h) / 14);
-  const [c1, c2] = t.colors;
-  const shine = (ex: number, ey: number, rw: number, rh: number, a = 0.5) =>
-    g.fillStyle(0xffffff, a).fillEllipse(ex, ey, rw, rh);
-
-  switch (t.style) {
-    case 'tablet':
-    case 'scored':
-    case 'fizz': {
-      const r = w / 2;
-      g.fillStyle(c1, 1).fillCircle(cx, cy, r);
-      if (t.style === 'fizz') {
-        g.fillStyle(c2, 1).fillCircle(cx, cy, r * 0.72);
-        g.fillStyle(0xffffff, 0.85);
-        [[-0.3, -0.2, 0.09], [0.25, -0.3, 0.07], [0.1, 0.25, 0.11], [-0.25, 0.3, 0.06], [0.35, 0.1, 0.05]]
-          .forEach(([dx, dy, dr]) => g.fillCircle(cx + dx * r, cy + dy * r, dr * r));
-      }
-      g.lineStyle(line, INK, 0.8).strokeCircle(cx, cy, r - line / 2);
-      if (t.style === 'scored') {
-        g.lineStyle(line * 0.8, INK, 0.4).lineBetween(cx - r * 0.6, cy, cx + r * 0.6, cy);
-      }
-      shine(cx - r * 0.35, cy - r * 0.4, r * 0.55, r * 0.3);
-      break;
-    }
-    case 'oval':
-    case 'softgel':
-    case 'capsule':
-    case 'gold': {
-      const r = t.corner;
-      g.fillStyle(c1, 1).fillRoundedRect(x, y, w, h, r);
-      if (t.style === 'capsule' || t.style === 'gold') {
-        g.fillStyle(c2, 1).fillRoundedRect(cx, y, w / 2, h, { tl: 0, bl: 0, tr: r, br: r });
-        g.lineStyle(line * 0.8, INK, 0.5).lineBetween(cx, y + 2, cx, y + h - 2);
-      }
-      if (t.style === 'oval') {
-        g.lineStyle(line * 0.8, INK, 0.35).lineBetween(x + w * 0.25, cy, x + w * 0.75, cy);
-      }
-      g.lineStyle(line, INK, 0.8).strokeRoundedRect(x + line / 2, y + line / 2, w - line, h - line, r - line / 2);
-      shine(x + w * 0.3, y + h * 0.3, w * 0.35, h * 0.22, t.style === 'softgel' ? 0.75 : 0.45);
-      if (t.style === 'gold') {
-        g.fillStyle(INK, 1).fillCircle(cx - w * 0.14, cy + h * 0.05, h * 0.08).fillCircle(cx + w * 0.14, cy + h * 0.05, h * 0.08);
-        g.lineStyle(line, INK, 0.9).beginPath();
-        g.arc(cx, cy + h * 0.12, h * 0.1, Phaser.Math.DegToRad(20), Phaser.Math.DegToRad(160));
-        g.strokePath();
-      }
-      break;
-    }
-    case 'sachet': {
-      g.fillStyle(c1, 1).fillRoundedRect(x, y, w, h, t.corner);
-      g.fillStyle(c2, 1).fillRoundedRect(x, y, w, h * 0.26, { tl: t.corner, tr: t.corner, bl: 0, br: 0 });
-      g.lineStyle(line * 0.6, INK, 0.35);
-      for (let i = 1; i < 9; i++) {
-        g.lineBetween(x + (w / 9) * i, y + h - 6, x + (w / 9) * i, y + h - 1);
-      }
-      g.fillStyle(0xf7a8c4, 1).fillCircle(cx - w * 0.14, cy + h * 0.12, h * 0.12);
-      g.fillStyle(0x9fd3f2, 1).fillRoundedRect(cx + w * 0.02, cy, w * 0.26, h * 0.22, h * 0.11);
-      g.lineStyle(line, INK, 0.8).strokeRoundedRect(x + line / 2, y + line / 2, w - line, h - line, t.corner);
-      break;
-    }
-    case 'syrup': {
-      const capW = w * 0.42;
-      const capH = h * 0.16;
-      const neckH = h * 0.08;
-      g.fillStyle(0xffffff, 1).fillRoundedRect(cx - capW / 2, y, capW, capH, 4);
-      g.fillStyle(c1, 1).fillRect(cx - capW * 0.4, y + capH, capW * 0.8, neckH);
-      g.fillStyle(c1, 1).fillRoundedRect(x, y + capH + neckH, w, h - capH - neckH, t.corner);
-      g.fillStyle(c2, 1).fillRoundedRect(x + w * 0.14, y + h * 0.48, w * 0.72, h * 0.3, 6);
-      g.lineStyle(line * 0.8, INK, 0.35).lineBetween(x + w * 0.24, y + h * 0.58, x + w * 0.76, y + h * 0.58)
-        .lineBetween(x + w * 0.24, y + h * 0.67, x + w * 0.6, y + h * 0.67);
-      g.lineStyle(line, INK, 0.8).strokeRoundedRect(x + line / 2, y + capH + neckH, w - line, h - capH - neckH - line / 2, t.corner);
-      g.strokeRoundedRect(cx - capW / 2, y + line / 2, capW, capH, 4);
-      shine(x + w * 0.25, y + h * 0.4, w * 0.18, h * 0.16, 0.35);
-      break;
-    }
-    case 'jar': {
-      const capH = h * 0.22;
-      g.fillStyle(c1, 0.9).fillRoundedRect(x, y + capH - 4, w, h - capH + 4, t.corner);
-      g.fillStyle(c2, 1).fillRoundedRect(x + w * 0.06, y, w * 0.88, capH, 8);
-      g.lineStyle(line * 0.6, INK, 0.25);
-      for (let i = 1; i < 8; i++) {
-        g.lineBetween(x + w * 0.06 + (w * 0.88 / 8) * i, y + 3, x + w * 0.06 + (w * 0.88 / 8) * i, y + capH - 3);
-      }
-      g.fillStyle(0xfffdf8, 1).fillRoundedRect(x + w * 0.15, y + h * 0.45, w * 0.7, h * 0.32, 8);
-      g.fillStyle(0x2e9479, 1).fillRoundedRect(x + w * 0.24, y + h * 0.52, w * 0.52, h * 0.06, 3);
-      g.fillStyle(0xf7a8c4, 1).fillCircle(x + w * 0.36, y + h * 0.68, h * 0.045);
-      g.fillStyle(0x9fd3f2, 1).fillCircle(x + w * 0.5, y + h * 0.68, h * 0.045);
-      g.fillStyle(0xffd45c, 1).fillCircle(x + w * 0.64, y + h * 0.68, h * 0.045);
-      g.lineStyle(line, INK, 0.8).strokeRoundedRect(x + line / 2, y + capH - 4, w - line, h - capH + 4 - line / 2, t.corner);
-      g.strokeRoundedRect(x + w * 0.06, y + line / 2, w * 0.88, capH, 8);
-      shine(x + w * 0.2, y + h * 0.36, w * 0.14, h * 0.1, 0.4);
-      break;
-    }
+  const { canvas, ctx } = makeCanvas(t.w + pad * 2, t.h + pad * 2, 1);
+  if (ctx) {
+    drawPill(ctx, t, pad);
+    scene.textures.addCanvas(key, canvas);
+    return;
   }
-  g.generateTexture(key, w + pad * 2, h + pad * 2);
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  g.fillStyle(t.colors[0], 1).fillCircle(t.w / 2 + pad, t.h / 2 + pad, Math.min(t.w, t.h) / 2);
+  g.generateTexture(key, t.w + pad * 2, t.h + pad * 2);
   g.destroy();
 }

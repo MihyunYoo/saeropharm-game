@@ -281,3 +281,60 @@ button:disabled { cursor: default; }
   .chip { padding: 4px 9px; font-size: 12px; }
   .icon-btn { width: 32px; height: 32px; }
 }
+
+/* ---- 말랑한 3D 캐주얼: 친구 잡기 ---- */
+.catch-board { background:
+  radial-gradient(ellipse 46px 14px at 16% 10%, rgba(255,255,255,.95) 98%, transparent),
+  radial-gradient(ellipse 30px 10px at 24% 7%, rgba(255,255,255,.95) 98%, transparent),
+  radial-gradient(ellipse 36px 11px at 84% 15%, rgba(255,255,255,.9) 98%, transparent),
+  radial-gradient(120% 60% at 50% 118px, #b6e3a8 0, #8fcd86 55%, #6fb06e 100%) 0 112px / 100% 100% no-repeat,
+  linear-gradient(180deg, #a9dcf2 0, #dff3f8 112px, #8fcd86 113px); }
+.hole .mound-img { position: absolute; left: 0; right: 0; bottom: 8%; width: 100%; z-index: 0; pointer-events: none; }
+.hole .mound.front { left: 4%; right: 4%; height: 18%; bottom: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  background: linear-gradient(180deg, #8c6a4a, #6b4e33); box-shadow: inset 0 3px 0 rgba(255,230,190,.35); }
+.hole .friend.painted { background: none; left: 10%; width: 80%; height: 80%; bottom: -84%; border-radius: 0; }
+.hole .friend.painted img { width: 100%; height: 100%; display: block; transform-origin: 50% 100%; }
+.hole.up .friend.painted { bottom: 10%; }
+.hole.up .friend.painted img { animation: popup .22s cubic-bezier(.3,1.6,.5,1); }
+.hole.up.special .friend.painted { background: none; box-shadow: none; }
+.hole.up.special .friend.painted img { filter: drop-shadow(0 0 10px rgba(255, 214, 80, .95)); }
+@keyframes popup { 0% { transform: scale(.7, 1.2); } 60% { transform: scale(1.12, .9); } 100% { transform: scale(1, 1); } }
+.hole.caught .friend.painted img { animation: squash .18s ease-out forwards; }
+@keyframes squash { to { transform: scale(1.25, .55); opacity: .2; } }
+.hole .burst { position: absolute; left: 50%; top: 40%; width: 10px; height: 10px; margin: -5px; z-index: 4; pointer-events: none;
+  background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: burst .5s ease-out forwards; }
+.hole .burst.special { background: #ffd65a; width: 14px; height: 14px; }
+.hole .burst.sleepy { background: #c9d4e6; }
+@keyframes burst { to { transform: translate(var(--dx), var(--dy)) rotate(120deg) scale(.3); opacity: 0; } }
+
+/* ---- 말랑한 3D 캐주얼: 공통 버튼·결과 ---- */
+.cta { position: relative; overflow: hidden; background: linear-gradient(180deg, #ff9a5c 0%, var(--accent) 55%, #e2662a 100%); }
+.cta::after { content: ""; position: absolute; left: 8%; right: 8%; top: 3px; height: 42%; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0)); pointer-events: none; }
+.cta.ghost::after, .cta:disabled::after { display: none; }
+.game-tile, .rank-card, .result-body, .board-tab { transition: transform .12s ease; }
+.game-tile:active:not(:disabled), .rank-card:active, .board-tab:active { transform: scale(.97); }
+.result-hero, .score-hero { position: relative; }
+.result-hero::before, .score-hero::before { content: ""; position: absolute; inset: -40%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.35) 0 10deg, transparent 10deg 30deg);
+  animation: rays 14s linear infinite; z-index: 0; }
+.result-hero > *, .score-hero > * { position: relative; z-index: 1; }
+@keyframes rays { to { transform: rotate(360deg); } }
+.result-hero .char-img.painted { animation: bounce-in .6s cubic-bezier(.3,1.6,.5,1) both; filter: drop-shadow(0 10px 18px rgba(23,48,42,.25)); }
+.result-hero.rarity-rare .char-img.painted { filter: drop-shadow(0 0 16px rgba(169,139,224,.9)); }
+.result-hero.rarity-legend .char-img.painted { filter: drop-shadow(0 0 18px rgba(242,183,5,.95)); }
+@keyframes bounce-in { 0% { transform: scale(.3) translateY(30px); opacity: 0; } 70% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+.big-score { animation: bounce-in .5s cubic-bezier(.3,1.6,.5,1) both; }
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.confetti span { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translate(var(--drift), 420px) rotate(var(--rot)); opacity: 0; } }
+.cell .char-img.painted { width: 78%; height: 78%; }
+.cell .char-img.painted.silhouette { opacity: .9; }
+.podium-img { filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
+.step-1 .podium-img { animation: bounce-in .6s cubic-bezier(.3,1.6,.5,1) both; }
+
+.art-mole { position: relative; }
+.art-mole .tile-friend { position: absolute; left: 50%; top: 40%; width: 34%; transform: translateX(-50%); animation: peek 2.4s ease-in-out infinite; }
+@keyframes peek { 0%, 100% { transform: translate(-50%, 18%); } 40%, 70% { transform: translate(-50%, -4%); } }
+.prize-pill { word-break: keep-all; }

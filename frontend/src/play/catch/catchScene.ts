@@ -1,4 +1,5 @@
 import { el } from '../dom';
+import { characterUrl, moundUrl } from '../paint';
 import { buildSchedule, CATCH_DURATION_MS, POINTS, score, tally, visibleAt, type CatchTally, type Spawn } from './catchEngine';
 
 export interface CatchStart {
@@ -26,15 +27,27 @@ export function startCatch(
   const timerEl = el('b', { className: 'timer-pill' }, '⏱ 0:30');
   const timeBar = el('div', { className: 'time-fill' });
   const holes: HTMLButtonElement[] = [];
+  // 그림 엔진으로 그린 친구(보통·졸린·황금)와 흙더미. 캔버스가 없으면 CSS로 그린 친구를 쓴다.
+  const FRIEND_URL: Record<string, string> = {
+    normal: characterUrl('#FFCF4A', 120, 'happy'),
+    sleepy: characterUrl('#BFC9C6', 120, 'sleepy'),
+    special: characterUrl('#F6C431', 120, 'gold'),
+  };
+  const painted = FRIEND_URL.normal !== '';
+  const mound = moundUrl(120);
+  const friendImgs: HTMLImageElement[] = [];
   const grid = el('div', { className: 'catch-grid' });
   for (let h = 0; h < 9; h++) {
     const btn = el('button', { className: 'hole', 'data-hole': h, 'aria-label': `구멍 ${h + 1}` },
-      el('span', { className: 'pit' }),
-      el('span', { className: 'friend' },
-        el('span', { className: 'eye left' }), el('span', { className: 'eye right' }),
-        el('span', { className: 'cheek left' }), el('span', { className: 'cheek right' }),
-        el('span', { className: 'mouth' })),
-      el('span', { className: 'mound' }));
+      painted ? el('img', { className: 'mound-img', src: mound, alt: '' }) : el('span', { className: 'pit' }),
+      painted
+        ? el('span', { className: 'friend painted' }, el('img', { src: FRIEND_URL.normal, alt: '' }))
+        : el('span', { className: 'friend' },
+          el('span', { className: 'eye left' }), el('span', { className: 'eye right' }),
+          el('span', { className: 'cheek left' }), el('span', { className: 'cheek right' }),
+          el('span', { className: 'mouth' })),
+      el('span', { className: painted ? 'mound front' : 'mound' }));
+    friendImgs.push(btn.querySelector('.friend img') as HTMLImageElement);
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       whack(h);
@@ -69,6 +82,17 @@ export function startCatch(
     const pop = el('span', { className: `pop ${spawns[i].kind}` },
       spawns[i].kind === 'sleepy' ? `-${POINTS.sleepyPenalty}` : `+${spawns[i].kind === 'special' ? POINTS.special : POINTS.normal}`);
     holes[h].append(pop);
+    // 타격 효과: 별 조각이 사방으로 튄다
+    const kindNow = spawns[i].kind;
+    for (let k = 0; k < (kindNow === 'special' ? 10 : 6); k++) {
+      const a = (Math.PI * 2 * k) / (kindNow === 'special' ? 10 : 6) + Math.random() * 0.4;
+      const dist = 34 + Math.random() * 22;
+      const star = el('span', { className: `burst ${kindNow}` });
+      star.style.setProperty('--dx', `${Math.cos(a) * dist}px`);
+      star.style.setProperty('--dy', `${Math.sin(a) * dist - 10}px`);
+      holes[h].append(star);
+      setTimeout(() => star.remove(), 520);
+    }
     setTimeout(() => pop.remove(), 500);
     scoreEl.textContent = `${score(tally(spawns, hit))}점`;
   }
@@ -88,6 +112,9 @@ export function startCatch(
       const cls = `hole${i >= 0 ? ` up ${kind}` : ''}`;
       if (holes[h].className.replace(' caught', '') !== cls) {
         holes[h].className = cls;
+        if (painted && i >= 0) {
+          friendImgs[h].src = FRIEND_URL[kind] ?? FRIEND_URL.normal;
+        }
       }
     }
     raf = requestAnimationFrame(frame);

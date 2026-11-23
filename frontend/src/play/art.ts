@@ -20,10 +20,6 @@ const SVG: Record<ArtName, string> = {
     <ellipse cx="38" cy="22" rx="18" ry="6" fill="#fff"/><ellipse cx="124" cy="30" rx="14" ry="5" fill="#fff"/>
     <path d="M0 74 Q50 56 90 66 Q130 76 160 62 V120 H0 Z" fill="#8FBF9F"/>
     <ellipse cx="80" cy="100" rx="36" ry="12" fill="#8C6A4A"/><ellipse cx="80" cy="97" rx="28" ry="8" fill="#2B1E15"/>
-    <circle cx="80" cy="80" r="20" fill="#FFCF4A"/>
-    <circle cx="73" cy="77" r="3" fill="#17302A"/><circle cx="87" cy="77" r="3" fill="#17302A"/>
-    <ellipse cx="68" cy="85" rx="4" ry="2.5" fill="#F28B82" fill-opacity=".7"/><ellipse cx="92" cy="85" rx="4" ry="2.5" fill="#F28B82" fill-opacity=".7"/>
-    <path d="M76 86 Q80 90 84 86" stroke="#17302A" stroke-width="2" fill="none" stroke-linecap="round"/>
     <path d="M44 100 A36 12 0 0 0 116 100 L108 97 A28 8 0 0 1 52 97 Z" fill="#8C6A4A"/>
     <path transform="translate(124 60)" d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5 Z" fill="#F2B705"/>
   </svg>`,

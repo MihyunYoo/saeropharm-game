@@ -1,4 +1,4 @@
-import { character, clear, el, RARITY_LABEL } from '../dom';
+import { character, clear, confetti, el, RARITY_LABEL } from '../dom';
 import type { AdCard, DrawResult } from '../types';
 
 export interface ResultHandlers {
@@ -54,4 +54,5 @@ export function renderResult(root: HTMLElement, r: DrawResult, h: ResultHandlers
   next.addEventListener('click', r.remaining > 0 ? h.onAgain : h.onHome);
 
   root.append(hero, body, el('div', { className: 'actions' }, boardBtn, next));
+  confetti(hero, r.cell.rarity === 'COMMON' ? 20 : 40);
 }
