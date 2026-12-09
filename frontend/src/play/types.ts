@@ -20,7 +20,7 @@ export interface Me {
   claw3d?: boolean;
 }
 
-export type ScoreGameKey = 'catch' | 'merge' | 'run';
+export type ScoreGameKey = 'catch' | 'merge' | 'run' | 'bake' | 'smash' | 'basket';
 
 export interface GameStart {
   playId: number;
@@ -48,6 +48,9 @@ export interface GameFinish {
 
 export interface FinishSummary {
   score: number;
+  pills?: number;
+  golds?: number;
+  hearts?: number;
   coins?: number;
   stomps?: number;
   timeMs?: number;
@@ -58,6 +61,17 @@ export interface FinishSummary {
   drops?: number;
   merges?: number;
   maxTier?: number;
+  perfect?: number;
+  good?: number;
+  burnt?: number;
+  orders?: number;
+  raw?: number;
+  clocks?: number;
+  clears?: number;
+  timers?: number;
+  pouches?: number;
+  gold?: number;
+  vitamins?: number;
 }
 
 export interface BoardCellView {
@@ -135,7 +149,7 @@ export interface RankingRow {
 export interface Rankings {
   items: RankingRow[];
   me: RankingRow | null;
-  /** 이번 달 친구 잡기 1~3위 보상 문구(사이트 리워드 규칙이 켜져 있을 때만) */
+  /** 이번 달 세균 잡기 1~3위 보상 문구(사이트 리워드 규칙이 켜져 있을 때만) */
   prizes?: string[];
   period?: string;
 }

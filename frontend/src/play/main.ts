@@ -124,7 +124,7 @@ function tierIconPx(w: number, h: number): number {
   return Math.round(12 + 22 * (Math.max(w, h) / 184));
 }
 
-const GAME_TITLE: Record<ScoreGameKey, string> = { catch: '친구 잡기', merge: '알약 합치기', run: '새로 달리기' };
+const GAME_TITLE: Record<ScoreGameKey, string> = { catch: '세균 잡기', merge: '알약 합치기', run: '새로 달리기', bake: '새로빵 굽기', smash: '세균 팡팡', basket: '약 바구니' };
 
 function gameError(error: unknown) {
   if (error instanceof ApiError && error.code === 'GAME_DISABLED') {
@@ -167,7 +167,7 @@ async function playScoreGame(game: ScoreGameKey) {
         onAdClick: (card) => void handleAdClick(api, card, post),
         onAgain: () => void playScoreGame(game),
         onRankings: () => {
-          rankingMetric = game === 'catch' ? 'CATCH' : game === 'run' ? 'RUN' : 'MERGE';
+          rankingMetric = game === 'catch' ? 'CATCH' : game === 'run' ? 'RUN' : game === 'bake' ? 'BAKE' : game === 'smash' ? 'SMASH' : game === 'basket' ? 'BASKET' : 'MERGE';
           rankingPeriod = 'MONTH';
           void rankings();
         },
@@ -185,23 +185,51 @@ async function playScoreGame(game: ScoreGameKey) {
 
   if (game === 'run') {
     const { startRun } = await import('./run/runScene');
-    const timeEl = el('b', { className: 'timer-pill' }, '⏱ 1:30');
-    const coinEl = el('b', { className: 'score-pill' }, '💊 0');
-    const shieldEl = el('span', { className: 'chip' }, '');
+    const timeEl = el('b', { className: 'timer-pill' }, '⏱ 2:00');
+    const livesEl = el('b', { className: 'lives-pill', 'aria-label': '남은 목숨' }, '♥♥♥');
+    const levelEl = el('span', { className: 'chip stage-chip' }, 'STAGE 1');
+    const scoreEl = el('b', { className: 'score-pill' }, '0점');
+    const shieldEl = el('span', { className: 'chip' }, '😷');
     shieldEl.hidden = true;
-    stage.append(el('div', { className: 'catch-hud' }, timeEl, shieldEl, coinEl));
+    const boostEl = el('span', { className: 'chip boost-chip' }, '⚡');
+    boostEl.hidden = true;
+    stage.append(el('div', { className: 'catch-hud run-hud' }, timeEl, livesEl, levelEl, shieldEl, boostEl, scoreEl));
+    let lastLeft = -1;
+    let lastLives = -1;
     const handle = startRun(stage, {
       onTick: (t) => {
         const sec = Math.ceil(t.leftMs / 1000);
-        timeEl.textContent = `⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-        coinEl.textContent = `💊 ${t.coins}`;
+        if (sec !== lastLeft) {
+          // 시계를 먹어 시간이 늘면 타이머가 반짝
+          if (lastLeft >= 0 && sec > lastLeft + 1) { timeEl.classList.remove('plus'); void timeEl.offsetWidth; timeEl.classList.add('plus'); }
+          lastLeft = sec;
+          timeEl.textContent = `⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+          timeEl.classList.toggle('hurry', sec <= 10);
+        }
+        if (t.lives !== lastLives) {
+          const cls = lastLives >= 0 && t.lives < lastLives ? 'minus' : lastLives >= 0 ? 'plus' : '';
+          lastLives = t.lives;
+          livesEl.textContent = t.lives > 5 ? `♥×${t.lives}` : '♥'.repeat(Math.max(0, t.lives));
+          if (cls) { livesEl.classList.remove('plus', 'minus'); void livesEl.offsetWidth; livesEl.classList.add(cls); }
+        }
+        levelEl.textContent = `STAGE ${t.level}`;
+        scoreEl.textContent = `${t.score}점`;
         shieldEl.hidden = !t.shield;
-        shieldEl.textContent = '😷 마스크';
+        boostEl.hidden = !t.boost;
       },
       onDone: (t) => void done(t),
-    });
-    stage.append(el('p', { className: 'hint' }, '◀ ▶로 이동, 점프로 뛰어요. 세균은 위에서 밟고, 구멍은 조심! (PC: 방향키·스페이스)'));
+    }, start.seed);
+    stage.append(el('p', { className: 'hint' }, '약사님이 저절로 달려요! 스페이스·↑ 점프(공중에서 한 번 더 = 이단 점프), ↓ 슬라이드. 휴대폰은 화면 오른쪽 = 점프, 왼쪽 누르고 있기 = 슬라이드. 물약 = 대시, 약봉투 = 목숨 +1, 시계 = +10초.'));
     stop = handle.stop;
+  } else if (game === 'basket') {
+    const { startBasket } = await import('./basket/basketScene');
+    stop = startBasket(stage, start, (r) => void done(r));
+  } else if (game === 'smash') {
+    const { startSmash } = await import('./smash/smashScene');
+    stop = startSmash(stage, start, (r) => void done(r));
+  } else if (game === 'bake') {
+    const { startBake } = await import('./bake/bakeScene');
+    stop = startBake(stage, start, (r) => void done(r));
   } else if (game === 'catch') {
     const { startCatch } = await import('./catch/catchScene');
     stop = startCatch(stage, start, (r) => void done(r));
@@ -239,7 +267,7 @@ async function playScoreGame(game: ScoreGameKey) {
         li.querySelector('.tier-img')!.append(img);
       }),
     });
-    stage.append(endBtn, el('p', { className: 'hint' }, '같은 모양끼리 닿으면 다음 단계로 변신해요. 멈춘 알약이 주황색 선을 2초 넘게 넘으면 끝나요.'));
+    stage.append(endBtn, el('p', { className: 'hint' }, '같은 모양끼리 닿으면 다음 단계로 변신해요. 멈춘 알약이 회색 선을 2초 넘게 넘으면 끝나요.'));
     endBtn.addEventListener('click', () => handle.end());
     stop = handle.stop;
   }

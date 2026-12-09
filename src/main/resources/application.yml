@@ -1,3 +1,9 @@
+server:
+  # 로드밸런서·Nginx 뒤에서 실제 방문자 IP(X-Forwarded-For)와 https(X-Forwarded-Proto)를 쓴다.
+  # 헤더는 바로 앞 접속이 믿을 수 있는 프록시(기본: 사설망·루프백 IP)일 때만 받아들인다.
+  # 프록시가 공인 IP면 SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES(정규식)로 지정한다.
+  forward-headers-strategy: native
+
 spring:
   application:
     name: saeropharm-game
@@ -30,3 +36,7 @@ game:
   media:
     dir: ${GAME_MEDIA_DIR:./media}
   public-base-url: ${GAME_PUBLIC_BASE_URL:http://localhost:8080}
+  # 운영 첫 관리자(아이디가 없을 때만 한 번 만든다). 만든 뒤에는 비밀번호 환경변수를 지운다.
+  admin:
+    username: ${GAME_ADMIN_USERNAME:}
+    password: ${GAME_ADMIN_PASSWORD:}

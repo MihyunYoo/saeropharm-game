@@ -9,14 +9,35 @@
         header { background: #1f6f5c; color: #fff; padding: 14px 24px; font-weight: 700; }
         main { padding: 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
         .product { background: #fff; border-radius: 12px; height: 160px; display: flex; align-items: end; padding: 12px; color: #6b7a75; }
-        #game-button { position: fixed; right: 24px; bottom: 24px; width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff;
-            background: #ffcf4a; color: #1f6f5c; font-size: 28px; font-weight: 900; box-shadow: 0 6px 16px rgba(23,48,42,.3); cursor: pointer; }
+        /* 게임 열기 버튼: 게임패드 아이콘 + 남은 횟수 배지 + 오늘 참여 횟수 */
+        #game-launcher { position: fixed; right: 24px; bottom: 24px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        #game-button { position: relative; width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; padding: 0;
+            background: #E8003D; color: #fff; box-shadow: 0 6px 16px rgba(0,0,0,.25); cursor: pointer; display: grid; place-items: center;
+            animation: gb-bob 2.4s ease-in-out infinite; }
+        #game-button:hover { transform: scale(1.06); }
+        #game-button svg { width: 40px; height: 40px; display: block; }
+        #game-badge { position: absolute; top: -6px; right: -6px; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box;
+            border-radius: 13px; background: #fff; color: #E8003D; border: 2px solid #E8003D; font-size: 13px; font-weight: 900;
+            line-height: 22px; text-align: center; }
+        #game-badge[hidden] { display: none; }
+        #game-count { background: #1A1A1A; color: #fff; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+        #game-count[hidden] { display: none; }
+        @keyframes gb-bob { 50% { transform: translateY(-4px); } }
+        @media (prefers-reduced-motion: reduce) { #game-button { animation: none; } }
         #demo { position: fixed; left: 24px; bottom: 72px; background: #fff; border: 2px dashed #1f6f5c; border-radius: 12px;
             padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; max-width: 360px; }
         #demo b { width: 100%; color: #1f6f5c; }
         #demo button { border: 0; border-radius: 8px; padding: 8px 10px; background: #1f6f5c; color: #fff; font-weight: 700; cursor: pointer; }
         #demo button.sub { background: #e4ece9; color: #17302a; }
         #log { position: fixed; left: 24px; bottom: 24px; background: #17302a; color: #cfe3dc; padding: 10px 14px; border-radius: 10px; font-size: 13px; max-width: 360px; }
+        #game-launcher { z-index: 10; }
+        /* 휴대폰: 시연 조작판·안내가 게임 버튼을 가리지 않게 왼쪽 좁은 칸으로 */
+        @media (max-width: 600px) {
+            #demo, #log { left: 12px; max-width: calc(100vw - 190px); }
+            #demo { bottom: 110px; }
+            #log { bottom: 16px; }
+            #game-launcher { right: 12px; bottom: 16px; }
+        }
     </style>
 </head>
 <body>
@@ -25,7 +46,19 @@
     <div class="product">상품 A</div><div class="product">상품 B</div><div class="product">상품 C</div>
     <div class="product">상품 D</div><div class="product">상품 E</div><div class="product">상품 F</div>
 </main>
-<button id="game-button" aria-label="게임 열기">새</button>
+<div id="game-launcher">
+    <button id="game-button" aria-label="게임 열기">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M14 14 h20 c6 0 10 4.5 11 11 l1.6 9 c.7 4-2.3 7-5.7 7-2.3 0-3.9-1.2-5.2-3.2 L33 34 H15 l-2.7 3.8 C11 39.8 9.4 41 7.1 41 3.7 41 .7 38 1.4 34 l1.6-9 C4 18.5 8 14 14 14 Z" fill="#fff"/>
+            <rect x="11" y="21" width="3.6" height="11" rx="1.2" fill="#E8003D"/>
+            <rect x="7.3" y="24.7" width="11" height="3.6" rx="1.2" fill="#E8003D"/>
+            <circle cx="33" cy="23.5" r="2.6" fill="#E8003D"/>
+            <circle cx="38" cy="28.5" r="2.6" fill="#1A1A1A"/>
+        </svg>
+        <span id="game-badge" hidden></span>
+    </button>
+    <span id="game-count" hidden></span>
+</div>
 <div id="demo">
     <b>시연 조작판 (local 전용)</b>
     <button id="d-chance">기회·판수 충전</button>
@@ -34,29 +67,72 @@
     <button id="d-sample" class="sub">샘플 랭킹 채우기</button>
     <button id="d-close" class="sub">월간 랭킹 확정</button>
 </div>
-<div id="log">캐릭터 버튼을 누르면 게임이 열려요.</div>
+<div id="log">오른쪽 아래 게임 버튼을 누르면 게임이 열려요.</div>
 
 <!-- 실제 사이트에 넣는 코드는 이 한 줄과 아래 open 호출뿐이다. -->
 <script src="/sdk.js"></script>
 <script>
     const log = (m) => { document.getElementById('log').textContent = m; };
+    // 외부 공유 모드: 조작판을 숨기고, 방문자마다 이 브라우저에 저장한 손님 키로 따로 기록한다.
+    let userKey = null;
+    const q = () => (userKey ? '?userKey=' + encodeURIComponent(userKey) : '');
+    function guestKey() {
+        const fresh = () => {
+            const a = new Uint8Array(12);
+            crypto.getRandomValues(a);
+            return 'guest-' + Array.from(a, (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+        };
+        try {
+            let k = localStorage.getItem('saero-guest-key');
+            if (!/^guest-[a-z0-9]{12}$/.test(k || '')) { k = fresh(); localStorage.setItem('saero-guest-key', k); }
+            return k;
+        } catch (e) { return fresh(); }
+    }
+    const ready = fetch('/demo/mode').then((r) => r.json()).then((m) => {
+        if (m.share) {
+            userKey = guestKey();
+            document.getElementById('demo').remove();
+            document.querySelector('header').textContent = '새로팜 미니게임 미리보기';
+        }
+    }).catch(() => {});
+    // 버튼 배지: 남은 참여 횟수(뽑기 기회 + 오늘 남은 게임 판수)와 오늘 참여 횟수.
+    // 실제 사이트에서는 사이트 서버가 GET /v1/users/{userKey} (API 키)로 같은 값을 받아 넘긴다.
+    async function refreshBadge() {
+        try {
+            await ready;
+            const r = await fetch('/demo/summary' + q()).then((x) => x.json());
+            const left = (r.remaining || 0) + (r.plays ? r.plays.playsLeft : 0);
+            const played = r.plays ? r.plays.playedToday : 0;
+            const badge = document.getElementById('game-badge');
+            badge.textContent = left > 99 ? '99+' : String(left);
+            badge.hidden = left <= 0;
+            const count = document.getElementById('game-count');
+            count.textContent = '오늘 참여 ' + played + '회 · 남은 ' + left + '회';
+            count.hidden = false;
+            document.getElementById('game-button').setAttribute('aria-label', '게임 열기 (남은 참여 ' + left + '회)');
+        } catch (e) { /* 배지는 없어도 버튼은 그대로 쓴다 */ }
+    }
+    refreshBadge();
     document.getElementById('game-button').addEventListener('click', async () => {
         // 실제 사이트에서는 사이트 서버가 POST /v1/launch (API 키)로 토큰을 받아 넘긴다.
-        const res = await fetch('/demo/launch', { method: 'POST' });
+        await ready;
+        const res = await fetch('/demo/launch' + q(), { method: 'POST' });
+        if (!res.ok) { log(res.status === 429 ? '잠시 뒤에 다시 눌러 주세요.' : '게임을 열 수 없어요.'); return; }
         const { token } = await res.json();
         SaeroGame.open({
             token,
-            onClose: () => log('게임을 닫았어요.'),
+            onClose: () => { log('게임을 닫았어요.'); refreshBadge(); },
             onReward: (r) => log('리워드 알림: ' + r.code + ' · ' + r.label),
         });
     });
 
-    // 시연 조작판: 게임을 닫았다가 다시 열면 바뀐 기회·기록이 반영된다.
+    // 시연 조작판: 게임을 닫았다가 다시 열면 바뀐 기회·기록이 반영된다(공유 모드에서는 조작판이 없다).
     const post = (url) => fetch(url, { method: 'POST' }).then((r) => r.json());
     let fast = false;
     document.getElementById('d-chance').onclick = async () => {
         const r = await post('/demo/chances?amount=10');
-        log('뽑기 +10 (남은 ' + r.remaining + '회), 친구 잡기·알약 합치기는 하루 ' + r.dailyPlays + '판으로 열었어요. 게임을 다시 열면 반영돼요.');
+        refreshBadge();
+        log('뽑기 +10 (남은 ' + r.remaining + '회), 세균 잡기·알약 합치기는 하루 ' + r.dailyPlays + '판으로 열었어요. 게임을 다시 열면 반영돼요.');
     };
     document.getElementById('d-fast').onclick = async (e) => {
         fast = !fast;
@@ -66,6 +142,7 @@
     };
     document.getElementById('d-reset').onclick = async () => {
         await post('/demo/reset');
+        refreshBadge();
         log('기록을 지웠어요. 게임을 열면 출석 기회부터 다시 시작해요.');
     };
     document.getElementById('d-sample').onclick = async () => {
@@ -74,7 +151,7 @@
     };
     document.getElementById('d-close').onclick = async () => {
         const r = await post('/demo/close-month');
-        log(r.month + ' 친구 잡기 랭킹 확정: ' + (r.created.length
+        log(r.month + ' 세균 잡기 랭킹 확정: ' + (r.created.length
             ? r.created.map((x) => x.label).join(', ') : '대상 없음'));
     };
 </script>

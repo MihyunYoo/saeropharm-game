@@ -9,3 +9,4 @@ media/
 *.log
 .idea/
 .DS_Store
+.claude/

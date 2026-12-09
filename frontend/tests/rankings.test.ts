@@ -30,7 +30,7 @@ describe('랭킹 화면', () => {
     expect(onChange).toHaveBeenCalledWith('MERGE', 'WEEK');
   });
 
-  it('친구 잡기 이번 달에는 사이트가 정한 보상 문구를 배너에 보여 준다', () => {
+  it('세균 잡기 이번 달에는 사이트가 정한 보상 문구를 배너에 보여 준다', () => {
     const root = document.createElement('div');
     renderRankings(root, { items: [], me: null, prizes: ['1위 마일리지 5,000P', '2위 마일리지 3,000P'] },
       { metric: 'CATCH', period: 'MONTH', onChange: vi.fn(), onBack: vi.fn() });

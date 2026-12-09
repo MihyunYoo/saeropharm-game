@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { attachJuice, comboCounter } from '../fx/juice';
 import { dropSequence, mergeResult, TIERS, type MergeTally, type PillTier } from './mergeRules';
 import { drawPill, makeCanvas, sparkle } from '../paint';
 import { bake } from '../three3d/bake';
@@ -43,6 +44,10 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
   const canvasHost = document.createElement('div');
   canvasHost.className = 'merge-canvas';
   container.append(canvasHost);
+  // 손맛 연출(점수와 무관): 연속 합치기 콤보, 처음 만든 높은 단계는 LEVEL UP, 크게 이어지면 피버
+  const fx = attachJuice(canvasHost, { comboSide: 'left', comboTop: 36 });
+  const chain = comboCounter(1200);
+  let bestMade = 0;
 
   type Pill = Phaser.Physics.Matter.Image & { tier: number; bornAt: number; gone?: boolean };
 
@@ -64,9 +69,9 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
       drawJarTexture(this);
       this.add.image(W / 2, H / 2, 'jar-back').setDisplaySize(W, H);
       this.add.image(W - 44, 40, 'next-bubble').setDisplaySize(56, 56);
-      this.add.text(W - 76, 42, '다음', { fontSize: '13px', color: '#1F6F5C', fontStyle: 'bold' }).setOrigin(1, 0.5).setResolution(RES);
+      this.add.text(W - 76, 42, '다음', { fontSize: '13px', color: '#1A1A1A', fontStyle: 'bold' }).setOrigin(1, 0.5).setResolution(RES);
       makeSparkTexture(this);
-      this.line = this.add.rectangle(W / 2, LINE_Y, JAR.right - JAR.left - 8, 3, 0xf07a3a, 0.5);
+      this.line = this.add.rectangle(W / 2, LINE_Y, JAR.right - JAR.left - 8, 3, 0x9e9e9e, 0.6);
 
       this.matter.world.setBounds(JAR.left, -400, JAR.right - JAR.left, JAR.bottom + 400, 64, true, true, false, true);
       this.preview = this.add.image(this.aimX, DROP_Y, `pill-${current}`).setAlpha(0.9).setScale(pillScale);
@@ -137,18 +142,25 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
       b.destroy();
       tally.merges++;
       tally.score += points;
+      const c = chain.hit(this.time.now);
+      fx.combo(c);
+      const levelUp = next !== null && next > bestMade && next >= 3;
+      if (next !== null) bestMade = Math.max(bestMade, next);
+      if (levelUp) { fx.pop('LEVEL UP!', 'level', 0.5, 0.4); fx.shake(next >= 6 ? 2 : 1); }
+      else if (c === 3) fx.pop('GREAT!', 'great', 0.5, 0.36);
+      if (c >= 5 && c % 5 === 0) { fx.pop('FEVER!', 'fever', 0.5, 0.36); fx.fever(3500); }
       if (next !== null) {
         this.spawn(next, x, y);
         tally.maxTier = Math.max(tally.maxTier, next);
         // 물리 몸체 크기는 건드리지 않고, 따로 그린 고리로 합쳐지는 효과를 낸다.
         const size = Math.max(TIERS[next].w, TIERS[next].h) / 2;
-        const ring = this.add.circle(x, y, size, 0xffffff, 0).setStrokeStyle(4, 0xffcf4a, 1);
+        const ring = this.add.circle(x, y, size, 0xffffff, 0).setStrokeStyle(4, 0xe8003d, 1);
         this.tweens.add({ targets: ring, scale: 1.4, alpha: 0, duration: 260, onComplete: () => ring.destroy() });
       }
       // 합쳐질 때 반짝이 파티클과 화면 살짝 흔들림(높은 단계일수록 크게)
       const burst = this.add.particles(x, y, 'spark', {
         speed: { min: 60, max: 160 + (next ?? 9) * 14 }, lifespan: 520, scale: { start: 0.9, end: 0 },
-        rotate: { min: 0, max: 360 }, tint: [0xffffff, 0xffcf4a, 0xf07a3a, 0x9fd3f2], emitting: false,
+        rotate: { min: 0, max: 360 }, tint: [0xffffff, 0xe8003d, 0xe8003d, 0xd5d7db], emitting: false,
       }).setDepth(5);
       burst.explode(10 + (next ?? 9) * 2);
       this.time.delayedCall(700, () => burst.destroy());
@@ -156,7 +168,7 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
         this.cameras.main.shake(140, 0.003 + (next ?? 9) * 0.0006);
       }
       const pop = this.add.text(x, y, `+${points}`, {
-        fontSize: '20px', color: '#F07A3A', fontStyle: '900', stroke: '#FFFDF8', strokeThickness: 5,
+        fontSize: '20px', color: '#E8003D', fontStyle: '900', stroke: '#FFFFFF', strokeThickness: 5,
       }).setDepth(6)
         .setOrigin(0.5).setResolution(RES);
       this.tweens.add({ targets: pop, y: y - 30, alpha: 0, duration: 600, onComplete: () => pop.destroy() });
@@ -174,13 +186,13 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
       });
       if (over) {
         this.overSince ??= time;
-        this.line.setFillStyle(0xe8584f, 1);
+        this.line.setFillStyle(0xe8003d, 1);
         if (time - this.overSince > OVER_MS) {
           end();
         }
       } else {
         this.overSince = null;
-        this.line.setFillStyle(0xf07a3a, 0.5);
+        this.line.setFillStyle(0x9e9e9e, 0.6);
       }
     }
   }
@@ -220,6 +232,7 @@ export function startMerge(container: HTMLElement, seed: number, hooks: MergeHoo
   return {
     stop: () => {
       ended = true;
+      fx.dispose();
       game.destroy(true);
     },
     end,
@@ -232,11 +245,11 @@ function drawJarTexture(scene: Phaser.Scene) {
   const front = makeCanvas(W, H, RES);
   if (!back.ctx || !front.ctx) {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0xe9f6f2, 1).fillRoundedRect(JAR.left, 20, JAR.right - JAR.left, JAR.bottom - 20, 24);
-    g.lineStyle(WALL, 0x1f6f5c, 1).strokeRoundedRect(WALL / 2, 20, W - WALL, H - 20 - WALL / 2, 28);
+    g.fillStyle(0xf5f6f8, 1).fillRoundedRect(JAR.left, 20, JAR.right - JAR.left, JAR.bottom - 20, 24);
+    g.lineStyle(WALL, 0x1a1a1a, 1).strokeRoundedRect(WALL / 2, 20, W - WALL, H - 20 - WALL / 2, 28);
     g.generateTexture('jar-back', W, H);
     g.clear().generateTexture('jar-front', W, H);
-    g.fillStyle(0xfffdf8, 1).fillCircle(26, 26, 24).generateTexture('next-bubble', 52, 52);
+    g.fillStyle(0xffffff, 1).fillCircle(26, 26, 24).generateTexture('next-bubble', 52, 52);
     g.destroy();
     return;
   }
@@ -249,8 +262,8 @@ function drawJarTexture(scene: Phaser.Scene) {
   b.fillRect(0, H - 30, W, 30);
   // 유리 안쪽(위는 밝고 아래로 갈수록 민트)
   const glass = b.createLinearGradient(0, 20, 0, H);
-  glass.addColorStop(0, '#F7FDFB');
-  glass.addColorStop(1, '#CFEDE4');
+  glass.addColorStop(0, '#FFFFFF');
+  glass.addColorStop(1, '#ECEDF0');
   b.fillStyle = glass;
   roundRect(b, JAR.left, 20, JAR.right - JAR.left, JAR.bottom - 20, 24);
   b.fill();
@@ -265,9 +278,9 @@ function drawJarTexture(scene: Phaser.Scene) {
   }
   // 초록 테두리(두께감)
   const rim = b.createLinearGradient(0, 0, W, 0);
-  rim.addColorStop(0, '#2E9479');
-  rim.addColorStop(0.5, '#1F6F5C');
-  rim.addColorStop(1, '#17624F');
+  rim.addColorStop(0, '#4A4A4A');
+  rim.addColorStop(0.5, '#1A1A1A');
+  rim.addColorStop(1, '#000000');
   b.strokeStyle = rim;
   b.lineWidth = WALL;
   roundRect(b, WALL / 2, 20, W - WALL, H - 20 - WALL / 2, 28);
@@ -296,11 +309,11 @@ function drawJarTexture(scene: Phaser.Scene) {
     c.beginPath();
     c.arc(28, 30, 25, 0, Math.PI * 2);
     c.fill();
-    c.fillStyle = '#FFFDF8';
+    c.fillStyle = '#FFFFFF';
     c.beginPath();
     c.arc(28, 28, 25, 0, Math.PI * 2);
     c.fill();
-    c.strokeStyle = '#1F6F5C';
+    c.strokeStyle = '#1A1A1A';
     c.lineWidth = 3;
     c.stroke();
     scene.textures.addCanvas('next-bubble', bub.canvas);

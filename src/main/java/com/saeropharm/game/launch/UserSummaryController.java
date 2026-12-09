@@ -9,6 +9,7 @@ import com.saeropharm.game.common.ApiException;
 import com.saeropharm.game.draw.DrawMapper;
 import com.saeropharm.game.member.Member;
 import com.saeropharm.game.member.MemberMapper;
+import com.saeropharm.game.score.ScorePlayService;
 import com.saeropharm.game.settings.SettingsService;
 import com.saeropharm.game.site.SiteContext;
 import java.util.HashSet;
@@ -30,15 +31,18 @@ public class UserSummaryController {
     private final BoardService boardService;
     private final BoardMapper boards;
     private final DrawMapper draws;
+    private final ScorePlayService scoreGames;
 
     public UserSummaryController(MemberMapper members, ChanceService chances, SettingsService settings,
-                                 BoardService boardService, BoardMapper boards, DrawMapper draws) {
+                                 BoardService boardService, BoardMapper boards, DrawMapper draws,
+                                 ScorePlayService scoreGames) {
         this.members = members;
         this.chances = chances;
         this.settings = settings;
         this.boardService = boardService;
         this.boards = boards;
         this.draws = draws;
+        this.scoreGames = scoreGames;
     }
 
     @GetMapping("/v1/users/{userKey}")
@@ -64,6 +68,8 @@ public class UserSummaryController {
             body.put("activeBoard", board);
         }
         body.put("lastDrawAt", draws.lastDrawAt(m.id()));
+        // 오늘 참여 횟수(점수형 게임): 버튼 배지에 '오늘 N판 · 남은 M판'을 보여 줄 때 쓴다
+        body.put("plays", scoreGames.todaySummary(m.id(), siteId));
         return body;
     }
 }

@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Capsule, DrawResult } from '../types';
 import { drawCharacter, makeCanvas } from '../paint';
+import { attachJuice, type PopKind } from '../fx/juice';
 import {
   CAPSULE_R, CHUTE, grabOutcome, keysInput, layoutCapsules, MOVE_TIME_MS, nearest, stepCarriage, stickInput,
   type GrabOutcome, type Vec2,
@@ -16,7 +17,6 @@ const HOLD_OFFSET = 0.19;
 
 type Phase = 'move' | 'drop' | 'close' | 'lift' | 'carry' | 'release' | 'return' | 'auto' | 'done';
 
-const INK = '#17302A';
 
 /**
  * 3D 인형뽑기(기기 해상도 그대로, 둥근 광택 재질·부드러운 그림자의 캐주얼 3D). 진짜 기계처럼 조이스틱(또는 방향키)으로 집게를 앞뒤·좌우로 옮기고
@@ -50,6 +50,7 @@ export function startClaw3d(
   viewBtn.setAttribute('data-action', 'view');
   overlay.append(timer, viewBtn);
   host.append(overlay);
+  const fx = attachJuice(host);
 
   const panel = document.createElement('div');
   panel.className = 'claw3d-panel';
@@ -110,7 +111,7 @@ export function startClaw3d(
   const toon = (color: THREE.ColorRepresentation, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0, envMapIntensity: 0.7, ...extra });
 
-  scene.add(new THREE.HemisphereLight(0xfff6e0, 0x6fa595, 0.8));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xa0a4ab, 0.8));
   const sun = new THREE.DirectionalLight(0xffffff, 1.8);
   sun.position.set(0.4, 4, 1.2);
   sun.castShadow = true;
@@ -131,14 +132,14 @@ export function startClaw3d(
   const box = (w: number, h: number, d: number) => keep(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.35));
 
   /* 기계: 바닥 펠트, 뒷벽 그림, 기둥, 지붕 전구, 유리, 출구 */
-  const floor = new THREE.Mesh(box(2.3, 0.08, 1.9), toon(0x9fdcc8));
+  const floor = new THREE.Mesh(box(2.3, 0.08, 1.9), toon(0xeceef1));
   floor.position.y = -0.04;
   floor.receiveShadow = true;
   scene.add(floor);
-  const base = new THREE.Mesh(box(2.5, 0.7, 2.1), toon(0x2e9479));
+  const base = new THREE.Mesh(box(2.5, 0.7, 2.1), toon(0xf2f3f5));
   base.position.y = -0.43;
   scene.add(base);
-  const basePlate = new THREE.Mesh(box(2.52, 0.08, 2.12), toon(0xffcf4a));
+  const basePlate = new THREE.Mesh(box(2.52, 0.08, 2.12), toon(0xe8003d));
   basePlate.position.y = -0.1;
   scene.add(basePlate);
 
@@ -147,18 +148,18 @@ export function startClaw3d(
   back.position.set(0, 0.62, -0.95);
   scene.add(back);
   for (const sx of [-1, 1]) {
-    const wall = new THREE.Mesh(keep(new THREE.PlaneGeometry(1.9, 1.3)), toon(0xd7f1e8));
+    const wall = new THREE.Mesh(keep(new THREE.PlaneGeometry(1.9, 1.3)), toon(0xf7f8fa));
     wall.rotation.y = -sx * Math.PI / 2;
     wall.position.set(sx * 1.15, 0.62, 0);
     wall.receiveShadow = true;
     scene.add(wall);
   }
   for (const [px, pz] of [[-1.15, -0.95], [1.15, -0.95], [-1.15, 0.95], [1.15, 0.95]]) {
-    const pillar = new THREE.Mesh(box(0.1, 1.42, 0.1), toon(0xffcf4a));
+    const pillar = new THREE.Mesh(box(0.1, 1.42, 0.1), toon(0xe8003d));
     pillar.position.set(px, 0.62, pz);
     scene.add(pillar);
   }
-  const roof = new THREE.Mesh(box(2.5, 0.26, 2.1), toon(0x2e9479));
+  const roof = new THREE.Mesh(box(2.5, 0.26, 2.1), toon(0xf2f3f5));
   roof.position.y = 1.42;
   scene.add(roof);
   const sign = new THREE.Mesh(keep(new THREE.PlaneGeometry(1.5, 0.22)), new THREE.MeshBasicMaterial({ map: keep(canvasTexture(512, 72, drawSign)) }));
@@ -166,18 +167,18 @@ export function startClaw3d(
   scene.add(sign);
   const bulbs: THREE.Mesh[] = [];
   for (let i = 0; i < 9; i++) {
-    const bulb = new THREE.Mesh(box(0.07, 0.07, 0.04), new THREE.MeshBasicMaterial({ color: 0xfff1a8 }));
+    const bulb = new THREE.Mesh(box(0.07, 0.07, 0.04), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     bulb.position.set(-1.12 + (i * 2.24) / 8, 1.57, 1.06);
     scene.add(bulb);
     bulbs.push(bulb);
   }
 
   // 출구: 바닥의 어두운 구멍 + 투명 칸막이(주황 테두리)
-  const hole = new THREE.Mesh(box(0.44, 0.02, 0.44), new THREE.MeshBasicMaterial({ color: 0x17302a }));
+  const hole = new THREE.Mesh(box(0.44, 0.02, 0.44), new THREE.MeshBasicMaterial({ color: 0x1a1a1a }));
   hole.position.set(CHUTE.x, 0.005, CHUTE.z);
   scene.add(hole);
   const fenceMat = new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.35, depthWrite: false });
-  const rimMat = toon(0xf07a3a);
+  const rimMat = toon(0xe8003d);
   for (const [fx, fz, w, d] of [[0, -0.23, 0.48, 0.02], [0.23, 0, 0.02, 0.48]] as const) {
     const fence = new THREE.Mesh(box(w, 0.22, d), fenceMat);
     fence.position.set(CHUTE.x + fx, 0.11, CHUTE.z + fz);
@@ -188,7 +189,7 @@ export function startClaw3d(
   }
 
   // 레일(좌우 벽 위, 앞뒤 방향) + 다리(좌우로 걸친 막대, 앞뒤로 이동) + 수레(다리 위, 좌우로 이동)
-  const railMat = toon(0x8a9a95);
+  const railMat = toon(0x9ea3ab);
   for (const sx of [-1, 1]) {
     const rail = new THREE.Mesh(box(0.06, 0.05, 1.9), railMat);
     rail.position.set(sx * 1.08, RAIL_Y + 0.04, 0);
@@ -197,20 +198,20 @@ export function startClaw3d(
   const bridge = new THREE.Mesh(box(2.16, 0.05, 0.07), railMat);
   bridge.position.y = RAIL_Y;
   scene.add(bridge);
-  const carriage = new THREE.Mesh(box(0.16, 0.08, 0.16), toon(0xf07a3a));
+  const carriage = new THREE.Mesh(box(0.16, 0.08, 0.16), toon(0xe8003d));
   carriage.position.y = RAIL_Y - 0.04;
   carriage.castShadow = true;
   scene.add(carriage);
-  const cable = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.01, 0.01, 1, 8)), toon(0x4e5e59));
+  const cable = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.01, 0.01, 1, 8)), toon(0x555555));
   scene.add(cable);
 
   // 집게: 몸통 + 팔 3개(위팔 → 안쪽으로 굽은 손가락). spread로 벌리고 오므린다
   const claw = new THREE.Group();
-  const metal = toon(0xd9e2df, { metalness: 0.9, roughness: 0.22, envMapIntensity: 1.2 });
+  const metal = toon(0xe2e4e8, { metalness: 0.9, roughness: 0.22, envMapIntensity: 1.2 });
   const hub = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.07, 0.09, 0.1, 24)), metal);
   hub.castShadow = true;
   claw.add(hub);
-  const cap = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.03, 0.07, 0.05, 24)), toon(0xf07a3a));
+  const cap = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.03, 0.07, 0.05, 24)), toon(0xe8003d));
   cap.position.y = 0.07;
   claw.add(cap);
   const prongs: THREE.Group[] = [];
@@ -240,7 +241,7 @@ export function startClaw3d(
 
   // 집게 바로 아래 바닥 표시(진짜 기계엔 없지만 휴대폰에서 앞뒤 거리를 맞추기 쉽게)
   const marker = new THREE.Mesh(keep(new THREE.RingGeometry(0.085, 0.11, 32)),
-    new THREE.MeshBasicMaterial({ color: 0xf07a3a, transparent: true, opacity: 0.75, depthWrite: false }));
+    new THREE.MeshBasicMaterial({ color: 0xe8003d, transparent: true, opacity: 0.75, depthWrite: false }));
   marker.rotation.x = -Math.PI / 2;
   marker.position.y = 0.006;
   scene.add(marker);
@@ -292,10 +293,10 @@ export function startClaw3d(
   scene.add(glass);
 
   // 반짝이 조각(획득 때 터짐)
-  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffcf4a });
+  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xe8003d });
   const sparks: { m: THREE.Mesh; v: THREE.Vector3; life: number }[] = [];
   const burst = (at: THREE.Vector3, n: number) => {
-    const colors = [0xffcf4a, 0xffffff, 0xf07a3a, 0x6fcfb4];
+    const colors = [0xe8003d, 0xffffff, 0xff8fa8, 0xd5d7db];
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(box(0.035, 0.035, 0.035), i % 4 === 0 ? sparkMat : new THREE.MeshBasicMaterial({ color: colors[i % 4] }));
       m.position.copy(at);
@@ -331,16 +332,14 @@ export function startClaw3d(
     dropBtn.textContent = next === 'move' ? '내리기' : next === 'done' ? '획득!' : '...';
   };
 
-  const badge = (text: string, color: string, world: THREE.Vector3) => {
+  // 스티커 글자 연출(공통 fx). 잡으면 흔들림, 획득하면 피버 테두리
+  const badgeKind: Record<string, PopKind> = { '잡았다!': 'great', '아깝다!': 'bad', '다시!': 'good', '획득!': 'fever' };
+  const badge = (text: string, _color: string, world: THREE.Vector3) => {
     const p = world.clone().project(camera);
-    const t = document.createElement('span');
-    t.className = 'claw3d-badge';
-    t.textContent = text;
-    t.style.color = color;
-    t.style.left = `${((p.x + 1) / 2) * 100}%`;
-    t.style.top = `${((1 - p.y) / 2) * 100}%`;
-    overlay.append(t);
-    window.setTimeout(() => t.remove(), 1300);
+    const kind = badgeKind[text] ?? 'good';
+    fx.pop(text, kind, Math.min(0.8, Math.max(0.2, (p.x + 1) / 2)), Math.min(0.8, Math.max(0.15, (1 - p.y) / 2)));
+    if (kind === 'great') fx.shake(1);
+    if (kind === 'fever') fx.fever(2200);
   };
 
   const clawPos = () => ({ x: pos.x + swing.x, z: pos.z + swing.z });
@@ -600,14 +599,14 @@ export function startClaw3d(
       capObjs.forEach((c, i) => {
         const mat = c.band.material as THREE.MeshStandardMaterial;
         const base = capsules[i].rarity === 'LEGEND' ? 0xf2b705 : capsules[i].rarity === 'RARE' ? 0xa98be0 : 0xffffff;
-        mat.color.setHex(i === aimIdx && Math.floor(clock * 6) % 2 === 0 ? 0xf07a3a : base);
+        mat.color.setHex(i === aimIdx && Math.floor(clock * 6) % 2 === 0 ? 0xe8003d : base);
       });
       if (aimIdx >= 0 && aimIdx !== lastAim) onAim(capsules[aimIdx]);
       lastAim = aimIdx;
     }
 
     // 지붕 전구 깜빡임, 반짝이 조각
-    bulbs.forEach((b, i) => ((b.material as THREE.MeshBasicMaterial).color.setHex((Math.floor(clock * 3) + i) % 2 ? 0xfff1a8 : 0xf2b705)));
+    bulbs.forEach((b, i) => ((b.material as THREE.MeshBasicMaterial).color.setHex((Math.floor(clock * 3) + i) % 2 ? 0xffffff : 0xe8003d)));
     for (let i = sparks.length - 1; i >= 0; i--) {
       const s = sparks[i];
       s.life -= dt;
@@ -651,6 +650,7 @@ export function startClaw3d(
     });
     disposables.forEach((d) => d.dispose());
     renderer.dispose();
+    fx.dispose();
     host.remove();
     panel.remove();
     hint.remove();
@@ -670,8 +670,8 @@ function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2
 
 function drawBackWall(ctx: CanvasRenderingContext2D) {
   const sky = ctx.createLinearGradient(0, 0, 0, 288);
-  sky.addColorStop(0, '#BFE6F5');
-  sky.addColorStop(1, '#EAF7F2');
+  sky.addColorStop(0, '#F5F6F8');
+  sky.addColorStop(1, '#FFFFFF');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 512, 288);
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
@@ -681,7 +681,7 @@ function drawBackWall(ctx: CanvasRenderingContext2D) {
     ctx.fill();
   }
   // 언덕 두 겹
-  ctx.fillStyle = '#A9D8B8';
+  ctx.fillStyle = '#E8EAEE';
   ctx.beginPath();
   ctx.moveTo(0, 210);
   ctx.bezierCurveTo(120, 160, 220, 190, 300, 200);
@@ -689,7 +689,7 @@ function drawBackWall(ctx: CanvasRenderingContext2D) {
   ctx.lineTo(512, 288);
   ctx.lineTo(0, 288);
   ctx.fill();
-  ctx.fillStyle = '#8FC7A2';
+  ctx.fillStyle = '#DCDFE4';
   ctx.beginPath();
   ctx.moveTo(0, 245);
   ctx.bezierCurveTo(140, 215, 300, 250, 512, 228);
@@ -702,8 +702,8 @@ function drawBackWall(ctx: CanvasRenderingContext2D) {
     roundRect(ctx, x - s * 0.18, y - s / 2, s * 0.36, s, s * 0.1);
     roundRect(ctx, x - s / 2, y - s * 0.18, s, s * 0.36, s * 0.1);
   };
-  cross(256, 120, 120, '#FFFDF8');
-  cross(256, 120, 92, '#2E9479');
+  cross(256, 120, 120, '#FFFFFF');
+  cross(256, 120, 92, '#E8003D');
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -718,8 +718,8 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 
 function drawSign(ctx: CanvasRenderingContext2D) {
   const g = ctx.createLinearGradient(0, 0, 0, 72);
-  g.addColorStop(0, '#FFE27A');
-  g.addColorStop(1, '#FFC73A');
+  g.addColorStop(0, '#FFFFFF');
+  g.addColorStop(1, '#F2F3F5');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 72);
   ctx.font = '900 50px "Pretendard", "Apple SD Gothic Neo", sans-serif';
@@ -727,18 +727,18 @@ function drawSign(ctx: CanvasRenderingContext2D) {
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.lineWidth = 10;
-  ctx.strokeStyle = '#FFFDF8';
+  ctx.strokeStyle = '#FFFFFF';
   ctx.strokeText('새로팜 뽑기', 256, 39);
-  ctx.fillStyle = INK;
+  ctx.fillStyle = '#E8003D';
   ctx.fillText('새로팜 뽑기', 256, 39);
 }
 
 function drawNewBadge(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = '#FFFDF8';
+  ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
   ctx.arc(32, 32, 31, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#F07A3A';
+  ctx.fillStyle = '#E8003D';
   ctx.beginPath();
   ctx.arc(32, 32, 26, 0, Math.PI * 2);
   ctx.fill();

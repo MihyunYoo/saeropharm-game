@@ -63,7 +63,11 @@ class UserSummaryControllerTest {
                 .andExpect(jsonPath("$.remaining").value(1))
                 .andExpect(jsonPath("$.open").value(true))
                 .andExpect(jsonPath("$.activeBoard.owned").value(3))
-                .andExpect(jsonPath("$.activeBoard.bingoLines[0]").value(0));
+                .andExpect(jsonPath("$.activeBoard.bingoLines[0]").value(0))
+                // 오늘 참여 요약(버튼 배지용)
+                .andExpect(jsonPath("$.plays.playedToday").value(0))
+                .andExpect(jsonPath("$.plays.playsLeft").isNumber())
+                .andExpect(jsonPath("$.plays.games").isMap());
     }
 
     @Test

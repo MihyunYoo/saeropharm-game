@@ -34,11 +34,17 @@ public class SettingsService {
         def("game.catch.dailyPlays", "3", v -> isIntIn(v, 0, 20));
         def("game.merge.dailyPlays", "3", v -> isIntIn(v, 0, 20));
         def("game.run.dailyPlays", "3", v -> isIntIn(v, 0, 20));
+        def("game.bake.dailyPlays", "3", v -> isIntIn(v, 0, 20));
+        def("game.smash.dailyPlays", "3", v -> isIntIn(v, 0, 20));
+        def("game.basket.dailyPlays", "3", v -> isIntIn(v, 0, 20));
         // 게임별 적용 여부(사이트마다 골라서 붙인다). 새 게임은 기본 꺼짐.
         def("game.claw.enabled", "true", SettingsService::isBool);
         def("game.catch.enabled", "true", SettingsService::isBool);
         def("game.merge.enabled", "true", SettingsService::isBool);
         def("game.run.enabled", "false", SettingsService::isBool);
+        def("game.bake.enabled", "false", SettingsService::isBool);
+        def("game.smash.enabled", "false", SettingsService::isBool);
+        def("game.basket.enabled", "false", SettingsService::isBool);
         // 뽑기 화면: 켜면 3D 인형뽑기(십자 버튼으로 집게 이동 → 내리기), 끄면 2D 타이밍 뽑기
         def("game.claw.view3d", "false", SettingsService::isBool);
     }

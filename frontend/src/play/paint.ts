@@ -1,3 +1,4 @@
+import { RUN, css } from './palette';
 /**
  * "말랑한 3D 캐주얼" 그림 엔진. Canvas 2D로 입체 음영·광택·그림자를 그린다.
  * 같은 그림을 DOM(<img src=dataURL>)과 Phaser(텍스처)가 함께 쓴다.
@@ -564,7 +565,7 @@ export function drawPill(ctx: CanvasRenderingContext2D, t: PillLook, pad: number
   }
 }
 
-/** 흙더미(친구 잡기 구멍 앞) */
+/** 흙더미(세균 잡기 구멍 앞) */
 export function moundUrl(width: number): string {
   const h = width * 0.42;
   return paintedUrl(`mound:${width}`, width, h, (ctx) => {
@@ -713,8 +714,8 @@ export function drawVitamin(ctx: CanvasRenderingContext2D, s: number) {
 export function drawTile(ctx: CanvasRenderingContext2D, s: number, kind: 'ground' | 'dirt' | 'brick' | 'box' | 'used') {
   if (kind === 'ground' || kind === 'dirt') {
     const dirt = ctx.createLinearGradient(0, 0, 0, s);
-    dirt.addColorStop(0, '#B38A5E');
-    dirt.addColorStop(1, '#8C6A4A');
+    dirt.addColorStop(0, css(RUN.dirt));
+    dirt.addColorStop(1, css(RUN.dirtDark));
     ctx.fillStyle = dirt;
     ctx.fillRect(0, 0, s, s);
     ctx.fillStyle = 'rgba(70,45,25,0.35)';
@@ -725,8 +726,8 @@ export function drawTile(ctx: CanvasRenderingContext2D, s: number, kind: 'ground
     });
     if (kind === 'ground') {
       const grass = ctx.createLinearGradient(0, 0, 0, s * 0.34);
-      grass.addColorStop(0, '#8EE07A');
-      grass.addColorStop(1, '#4CB57F');
+      grass.addColorStop(0, css(RUN.grassLight));
+      grass.addColorStop(1, css(RUN.grass));
       ctx.fillStyle = grass;
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -742,7 +743,7 @@ export function drawTile(ctx: CanvasRenderingContext2D, s: number, kind: 'ground
     }
     return;
   }
-  const base = kind === 'brick' ? '#E08A4F' : kind === 'box' ? '#FFCF4A' : '#C9B79C';
+  const base = kind === 'brick' ? css(RUN.brick) : kind === 'box' ? css(RUN.box) : css(RUN.used);
   const g = ctx.createLinearGradient(0, 0, 0, s);
   g.addColorStop(0, shade(base, 0.3));
   g.addColorStop(1, shade(base, -0.2));
@@ -848,9 +849,9 @@ export function drawDoor(ctx: CanvasRenderingContext2D, w: number, h: number) {
 /** 배경: 하늘 + 구름 + 겹겹이 언덕 (w×h, 가로로 이어 붙여 쓴다) */
 export function drawBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, '#9ED8F0');
-  sky.addColorStop(0.7, '#E2F5F8');
-  sky.addColorStop(1, '#F4FBEF');
+  sky.addColorStop(0, css(RUN.skyTop));
+  sky.addColorStop(0.7, css(RUN.skyMid));
+  sky.addColorStop(1, css(RUN.skyLow));
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
   const cloud = (x: number, y: number, k: number) => {
@@ -864,7 +865,7 @@ export function drawBackdrop(ctx: CanvasRenderingContext2D, w: number, h: number
   cloud(w * 0.12, h * 0.18, 1);
   cloud(w * 0.55, h * 0.12, 0.8);
   cloud(w * 0.82, h * 0.25, 1.1);
-  const hills = [['#BFE6B0', 0.72, 0.18], ['#9CD68C', 0.82, 0.14]] as const;
+  const hills = [[css(RUN.hillFar), 0.72, 0.18], [css(RUN.hillNear), 0.82, 0.14]] as const;
   hills.forEach(([color, base, amp], i) => {
     ctx.fillStyle = color;
     ctx.beginPath();

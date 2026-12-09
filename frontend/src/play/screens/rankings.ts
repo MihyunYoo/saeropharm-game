@@ -11,9 +11,12 @@ export interface RankingHandlers {
 }
 
 const METRICS: [string, string, string][] = [
-  ['CATCH', '친구 잡기', '점'],
+  ['CATCH', '세균 잡기', '점'],
   ['MERGE', '알약 합치기', '점'],
   ['RUN', '달리기', '점'],
+  ['BAKE', '빵 굽기', '점'],
+  ['SMASH', '세균 팡팡', '점'],
+  ['BASKET', '약 바구니', '점'],
   ['COLLECTION', '도감 수집', '칸'],
 ];
 const PERIODS: [string, string][] = [['MONTH', '이번 달'], ['WEEK', '이번 주'], ['ALL', '전체']];

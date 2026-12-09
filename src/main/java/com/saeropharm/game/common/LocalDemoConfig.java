@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
@@ -30,15 +31,43 @@ public class LocalDemoConfig implements WebMvcConfigurer {
         registry.addResourceHandler("/demo/**").addResourceLocations("classpath:/demo/");
     }
 
+    /** 로컬 시연: 주소만 입력해도(휴대폰 등) 시연 페이지로 보낸다 */
+    @Override
+    public void addViewControllers(ViewControllerRegistry registry) {
+        registry.addRedirectViewController("/", "/demo/host.html");
+    }
+
     @RestController
     @Profile("local")
     static class DemoLaunchController {
         private final MemberService members;
         private final TokenService tokens;
+        private final ChanceService chances;
+        private final com.saeropharm.game.score.ScorePlayService scoreGames;
 
-        DemoLaunchController(MemberService members, TokenService tokens) {
+        private final boolean share;
+
+        DemoLaunchController(MemberService members, TokenService tokens, ChanceService chances,
+                             com.saeropharm.game.score.ScorePlayService scoreGames,
+                             @org.springframework.beans.factory.annotation.Value("${game.share:false}") boolean share) {
+            this.share = share;
             this.members = members;
             this.tokens = tokens;
+            this.chances = chances;
+            this.scoreGames = scoreGames;
+        }
+
+        /** 외부 공유 모드인가(그러면 시연 페이지가 조작판을 숨기고 방문자마다 손님 키를 쓴다) */
+        @org.springframework.web.bind.annotation.GetMapping("/demo/mode")
+        Map<String, Object> mode() {
+            return Map.of("share", share);
+        }
+
+        /** 시연 쇼핑몰 게임 버튼 배지: 사이트 서버가 GET /v1/users/{userKey} 로 받는 값과 같은 모양(뽑기 기회 + 오늘 참여) */
+        @org.springframework.web.bind.annotation.GetMapping("/demo/summary")
+        Map<String, Object> summary(@RequestParam(defaultValue = "demo-pharmacy-1") String userKey) {
+            var m = members.upsert("saeropharm", userKey, "새로*약국", false);
+            return Map.of("remaining", chances.remaining(m.id()), "plays", scoreGames.todaySummary(m.id(), "saeropharm"));
         }
 
         @PostMapping("/demo/launch")
@@ -97,6 +126,9 @@ public class LocalDemoConfig implements WebMvcConfigurer {
             settings.update(SITE, "game.catch.dailyPlays", "20", "demo");
             settings.update(SITE, "game.merge.dailyPlays", "20", "demo");
             settings.update(SITE, "game.run.dailyPlays", "20", "demo");
+            settings.update(SITE, "game.bake.dailyPlays", "20", "demo");
+            settings.update(SITE, "game.smash.dailyPlays", "20", "demo");
+            settings.update(SITE, "game.basket.dailyPlays", "20", "demo");
             return Map.of("remaining", chances.remaining(id), "dailyPlays", 20);
         }
 

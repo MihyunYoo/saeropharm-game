@@ -52,10 +52,13 @@ export function buildSchedule(seed: number, specials: { atMs: number; hole: numb
 }
 
 /** 지금 그 구멍에 보이는(아직 안 잡힌) 친구의 번호. 없으면 -1. */
-export function visibleAt(spawns: Spawn[], hit: Set<number>, hole: number, tMs: number): number {
+/** 누를 때만: 친구가 막 들어가는 순간(내려가는 모습이 보이는 동안)도 잡힌 걸로 쳐 준다 */
+export const TAP_GRACE_MS = 150;
+
+export function visibleAt(spawns: Spawn[], hit: Set<number>, hole: number, tMs: number, graceMs = 0): number {
   for (let i = 0; i < spawns.length; i++) {
     const s = spawns[i];
-    if (s.hole === hole && !hit.has(i) && tMs >= s.atMs && tMs < s.atMs + s.visibleMs) {
+    if (s.hole === hole && !hit.has(i) && tMs >= s.atMs && tMs < s.atMs + s.visibleMs + graceMs) {
       return i;
     }
   }

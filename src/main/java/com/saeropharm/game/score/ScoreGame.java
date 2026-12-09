@@ -9,7 +9,10 @@ import org.springframework.http.HttpStatus;
 public enum ScoreGame {
     CATCH("game.catch.dailyPlays", RankingService.CATCH),
     MERGE("game.merge.dailyPlays", RankingService.MERGE),
-    RUN("game.run.dailyPlays", RankingService.RUN);
+    RUN("game.run.dailyPlays", RankingService.RUN),
+    BAKE("game.bake.dailyPlays", RankingService.BAKE),
+    SMASH("game.smash.dailyPlays", RankingService.SMASH),
+    BASKET("game.basket.dailyPlays", RankingService.BASKET);
 
     /** 적용 여부 설정 키 */
     public String enabledKey() {

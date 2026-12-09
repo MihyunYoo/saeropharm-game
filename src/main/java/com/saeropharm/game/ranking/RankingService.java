@@ -24,7 +24,10 @@ public class RankingService {
     public static final String CATCH = "CATCH";
     public static final String MERGE = "MERGE";
     public static final String RUN = "RUN";
-    public static final Set<String> METRICS = Set.of(COLLECTION, CATCH, MERGE, RUN);
+    public static final String BAKE = "BAKE";
+    public static final String SMASH = "SMASH";
+    public static final String BASKET = "BASKET";
+    public static final Set<String> METRICS = Set.of(COLLECTION, CATCH, MERGE, RUN, BAKE, SMASH, BASKET);
     public static final String ALL = "ALL";
     /** 화면에서 쓰는 별칭: 지금 기준의 이번 달·이번 주 키로 바꾼다. */
     public static final String THIS_MONTH = "MONTH";

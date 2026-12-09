@@ -73,6 +73,32 @@ public class ScorePlayService {
         this.clock = clock;
     }
 
+    /**
+     * 오늘 참여 요약(사이트 게임 버튼 배지용): 켜진 게임만 모아 오늘 한 판 수·남은 판 수와 게임별 값.
+     */
+    public java.util.Map<String, Object> todaySummary(long memberId, String siteId) {
+        LocalDate today = chances.today();
+        int played = 0;
+        int left = 0;
+        java.util.Map<String, Object> games = new java.util.LinkedHashMap<>();
+        for (ScoreGame g : ScoreGame.values()) {
+            if (!settings.getBool(siteId, g.enabledKey())) {
+                continue;
+            }
+            int daily = settings.getInt(siteId, g.dailyPlaysKey);
+            int done = plays.countFinished(memberId, g.name(), today);
+            int l = Math.max(0, daily - done);
+            played += done;
+            left += l;
+            games.put(g.name().toLowerCase(java.util.Locale.ROOT), java.util.Map.of("played", done, "playsLeft", l));
+        }
+        java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("playedToday", played);
+        body.put("playsLeft", left);
+        body.put("games", games);
+        return body;
+    }
+
     public int playsLeft(long memberId, String siteId, ScoreGame game) {
         int daily = settings.getInt(siteId, game.dailyPlaysKey);
         return Math.max(0, daily - plays.countFinished(memberId, game.name(), chances.today()));
@@ -111,7 +137,8 @@ public class ScorePlayService {
         row.startedAt = clock.instant();
         plays.insert(row);
         int duration = game == ScoreGame.CATCH ? ScoreRules.CATCH_DURATION_MS
-                : game == ScoreGame.RUN ? ScoreRules.RUN_TIME_LIMIT_MS : 0;
+                : game == ScoreGame.RUN ? ScoreRules.RUN_START_MS
+                : game == ScoreGame.BAKE ? ScoreRules.BAKE_START_MS : 0;
         return new StartResult(row.id, game.name().toLowerCase(), row.seed, duration, specials, daily - finished);
     }
 
@@ -132,14 +159,18 @@ public class ScorePlayService {
         return list;
     }
 
+    /**
+     * 판 종료. v는 게임마다 순서가 정해진 요약 값:
+     * CATCH(hits, specialHits, sleepyHits) / MERGE(drops, merges, maxTier)
+     * / RUN(coins, stomps, timeMs, clears, timers, pouches) / BAKE(perfect, good, burnt, orders, raw, clocks)
+     * / SMASH(perfect, good, gold, vitamins) / BASKET(pills, golds, hearts)
+     */
     @Transactional
-    public FinishResult finish(long memberId, ScoreGame game, long playId, int score, int a, int b, int c) {
-        return finish(memberId, game, playId, score, a, b, c, 0);
-    }
-
-    /** RUN은 a=coins, b=stomps, c=timeMs, d=cleared(1/0) */
-    @Transactional
-    public FinishResult finish(long memberId, ScoreGame game, long playId, int score, int a, int b, int c, int d) {
+    public FinishResult finish(long memberId, ScoreGame game, long playId, int score, int... v) {
+        int[] x = java.util.Arrays.copyOf(v, 6);
+        int a = x[0];
+        int b = x[1];
+        int c = x[2];
         Member m = lock(memberId);
         GamePlay p = plays.findById(playId);
         if (p == null || p.memberId() != memberId || !p.game().equals(game.name())) {
@@ -156,8 +187,20 @@ public class ScorePlayService {
             ScoreRules.CatchSummary s = new ScoreRules.CatchSummary(score, a, b, c);
             reason = ScoreRules.checkCatch(s, elapsed, decode(p.specials()).size());
             detail = toJson(s);
+        } else if (game == ScoreGame.SMASH) {
+            ScoreRules.SmashSummary s = new ScoreRules.SmashSummary(score, a, b, c, x[3]);
+            reason = ScoreRules.checkSmash(s, elapsed);
+            detail = toJson(s);
+        } else if (game == ScoreGame.BASKET) {
+            ScoreRules.BasketSummary s = new ScoreRules.BasketSummary(score, a, b, c);
+            reason = ScoreRules.checkBasket(s, elapsed);
+            detail = toJson(s);
+        } else if (game == ScoreGame.BAKE) {
+            ScoreRules.BakeSummary s = new ScoreRules.BakeSummary(score, a, b, c, x[3], x[4], x[5]);
+            reason = ScoreRules.checkBake(s, elapsed);
+            detail = toJson(s);
         } else if (game == ScoreGame.RUN) {
-            ScoreRules.RunSummary s = new ScoreRules.RunSummary(score, a, b, c, d == 1);
+            ScoreRules.RunSummary s = new ScoreRules.RunSummary(score, a, b, c, x[3], x[4], x[5]);
             reason = ScoreRules.checkRun(s, elapsed);
             detail = toJson(s);
         } else {
@@ -184,7 +227,7 @@ public class ScorePlayService {
                 week.map(RankRow::score).orElse(null), week.map(RankRow::rank).orElse(null),
                 month.map(RankRow::score).orElse(null), month.map(RankRow::rank).orElse(null), specialChance,
                 chances.remaining(memberId), playsLeft(memberId, m.siteId(), game),
-                ad.map(x -> new DrawResult.AdCardDto(x.id(), x.title(), x.subtitle(), x.imageUrl(), x.linkUrl()))
+                ad.map(ac -> new DrawResult.AdCardDto(ac.id(), ac.title(), ac.subtitle(), ac.imageUrl(), ac.linkUrl()))
                         .orElse(null));
     }
 

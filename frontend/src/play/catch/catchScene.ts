@@ -1,7 +1,10 @@
 import { el } from '../dom';
 import { characterUrl, moundUrl } from '../paint';
 import { createCatch3d } from './catch3d';
-import { buildSchedule, CATCH_DURATION_MS, POINTS, score, tally, visibleAt, type CatchTally, type Spawn } from './catchEngine';
+import { bakedUrl } from '../three3d/bake';
+import { germ, probiotic } from '../three3d/models';
+import { attachJuice, comboCounter } from '../fx/juice';
+import { buildSchedule, CATCH_DURATION_MS, POINTS, score, tally, TAP_GRACE_MS, visibleAt, type CatchTally, type Spawn } from './catchEngine';
 
 export interface CatchStart {
   seed: number;
@@ -9,7 +12,7 @@ export interface CatchStart {
 }
 
 /**
- * 친구 잡기 장면(DOM). 3×3 구멍에서 친구가 튀어나오고, 눌러서 잡는다. 30초가 지나면 onDone.
+ * 세균 잡기 장면(DOM). 3×3 구멍에서 세균이 튀어나오고, 눌러서 잡는다. 30초가 지나면 onDone.
  * 반환값은 정리 함수(도중에 나가면 그 판은 무효이고 판수는 줄지 않는다).
  */
 export function startCatch(
@@ -28,11 +31,11 @@ export function startCatch(
   const timerEl = el('b', { className: 'timer-pill' }, '⏱ 0:30');
   const timeBar = el('div', { className: 'time-fill' });
   const holes: HTMLButtonElement[] = [];
-  // 그림 엔진으로 그린 친구(보통·졸린·황금)와 흙더미. 캔버스가 없으면 CSS로 그린 친구를 쓴다.
+  // 2D 판(3D가 안 될 때)용 그림: 세균(보통)·유산균(잡으면 감점)·황금 세균. 못 구우면 그림 엔진 캐릭터로 대신한다.
   const FRIEND_URL: Record<string, string> = {
-    normal: characterUrl('#FFCF4A', 120, 'happy'),
-    sleepy: characterUrl('#BFC9C6', 120, 'sleepy'),
-    special: characterUrl('#F6C431', 120, 'gold'),
+    normal: bakedUrl('catch-germ', 120, 120, () => germ(112)) || characterUrl('#86D46F', 120, 'happy'),
+    sleepy: bakedUrl('catch-probiotic', 120, 120, () => probiotic(110)) || characterUrl('#FFE3EA', 120, 'sleepy'),
+    special: bakedUrl('catch-germ-gold', 120, 120, () => germ(112, false, 'gold')) || characterUrl('#F6C431', 120, 'gold'),
   };
   const painted = FRIEND_URL.normal !== '';
   const mound = moundUrl(120);
@@ -65,12 +68,31 @@ export function startCatch(
       el('div', { className: 'catch-hud' }, timerEl, scoreEl),
       el('div', { className: 'time-bar' }, timeBar),
       field, countdown,
-      el('p', { className: 'catch-tip' }, '친구를 눌러 잡으세요!')),
+      el('p', { className: 'catch-tip' }, '세균을 눌러 잡으세요! 유산균은 착한 균이라 잡으면 안 돼요')),
     el('div', { className: 'legend' },
-      el('span', { className: 'lg normal' }, `친구 +${POINTS.normal}`),
-      el('span', { className: 'lg special' }, `황금 친구 +${POINTS.special}`),
-      el('span', { className: 'lg sleepy' }, `졸린 친구 −${POINTS.sleepyPenalty}`)),
+      el('span', { className: 'lg normal' }, `세균 +${POINTS.normal}`),
+      el('span', { className: 'lg special' }, `황금 세균 +${POINTS.special}`),
+      el('span', { className: 'lg sleepy' }, `유산균 −${POINTS.sleepyPenalty}`)),
   );
+
+  // 손맛 연출(점수와 무관): 이어 잡으면 콤보, 10콤보마다 피버, 유산균는 흔들림
+  const board = container.querySelector('.catch-board') as HTMLElement;
+  const fx = attachJuice(board, { comboTop: 64 });
+  const chain = comboCounter(1500);
+  function cheer(kind: string) {
+    if (kind === 'sleepy') {
+      chain.reset();
+      fx.combo(0);
+      fx.shake(1);
+      fx.pop('유산균은 착한 균!', 'bad', 0.5, 0.45);
+      return;
+    }
+    const c = chain.hit(now());
+    fx.combo(c);
+    if (kind === 'special') fx.pop('GOLDEN!', 'great', 0.5, 0.4);
+    else if (c >= 10 && c % 10 === 0) { fx.pop('FEVER!', 'fever', 0.5, 0.4); fx.fever(4000); }
+    else if (c === 5) fx.pop('NICE!', 'good', 0.5, 0.4);
+  }
 
   function elapsed() {
     return begin === 0 ? -1 : now() - begin;
@@ -79,9 +101,10 @@ export function startCatch(
   function whack(h: number) {
     const t = elapsed();
     if (t < 0 || ended) return;
-    const i = visibleAt(spawns, hit, h, t);
+    const i = visibleAt(spawns, hit, h, t, TAP_GRACE_MS);
     if (i < 0) return;
     hit.add(i);
+    cheer(spawns[i].kind);
     if (view3d) {
       const k = spawns[i].kind;
       view3d.hit(h, k, k === 'sleepy' ? `-${POINTS.sleepyPenalty}` : `+${k === 'special' ? POINTS.special : POINTS.normal}`);
@@ -161,5 +184,6 @@ export function startCatch(
     clearInterval(timer);
     cancelAnimationFrame(raf);
     view3d?.dispose();
+    fx.dispose();
   };
 }

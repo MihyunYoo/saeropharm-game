@@ -1,0 +1,14 @@
+# 외부 공유 모드(local 프로필과 함께: --spring.profiles.active=local,share).
+# 터널(cloudflared)로 바깥에 잠깐 보여줄 때만 쓴다. 운영 설정이 아니다.
+server:
+  # 이 맥 안에서만 받는다(같은 와이파이의 다른 기기도 직접 못 들어온다). 바깥 접속은 터널만 통한다.
+  address: 127.0.0.1
+  error:
+    include-stacktrace: never
+    include-message: never
+
+game:
+  share: true
+  jwt:
+    # 저장소에 적힌 로컬 비밀값 대신, 켤 때마다 새로 만든 임의 값을 쓴다(GAME_JWT_SECRET을 주면 그것을 쓴다).
+    secret: ${GAME_JWT_SECRET:${random.value}${random.value}}

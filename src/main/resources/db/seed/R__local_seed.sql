@@ -12,8 +12,11 @@ VALUES ('admin', '$2y$10$S9JIBoR5ee.abRXfTLBYXu4i1SVl86DhCG4WTE0GPPfx.V4M2r0T2',
 
 DELETE FROM site_setting WHERE site_id = 'saeropharm';
 INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES ('saeropharm', 'site.open', 'true');
--- 로컬 시연: 새 게임(새로 달리기 맛보기)도 켠다
+-- 로컬 시연: 새 게임(새로 달리기·새로빵 굽기·세균 팡팡·약 바구니)도 켠다
 INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES ('saeropharm', 'game.run.enabled', 'true');
+INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES ('saeropharm', 'game.bake.enabled', 'true');
+INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES ('saeropharm', 'game.smash.enabled', 'true');
+INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES ('saeropharm', 'game.basket.enabled', 'true');
 -- 로컬 시연: 뽑기는 3D 인형뽑기 화면으로
 INSERT INTO site_setting (site_id, setting_key, setting_value) VALUES ('saeropharm', 'game.claw.view3d', 'true');
 

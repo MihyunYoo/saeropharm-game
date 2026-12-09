@@ -1,5 +1,5 @@
 import { art, daysLeftInMonth, num } from '../art';
-import { characterUrl } from '../paint';
+import { pharmacistBasketUrl, pharmacistUrl } from '../pharmacist';
 import { clear, el } from '../dom';
 import type { Me, Rankings, ScoreGameKey } from '../types';
 
@@ -21,12 +21,18 @@ export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: 
   const catchLeft = me.games?.catch?.playsLeft ?? 0;
   const mergeLeft = me.games?.merge?.playsLeft ?? 0;
   const runLeft = me.games?.run?.playsLeft ?? 0;
+  const bakeLeft = me.games?.bake?.playsLeft ?? 0;
+  const smashLeft = me.games?.smash?.playsLeft ?? 0;
+  const basketLeft = me.games?.basket?.playsLeft ?? 0;
   // 사이트 설정에서 켠 게임만 보여 준다(값이 없으면 켜진 것으로 본다)
   const on = {
     claw: me.clawEnabled !== false,
     catch: me.games?.catch?.enabled !== false,
     merge: me.games?.merge?.enabled !== false,
     run: me.games?.run?.enabled === true,
+    bake: me.games?.bake?.enabled === true,
+    smash: me.games?.smash?.enabled === true,
+    basket: me.games?.basket?.enabled === true,
   };
 
   const close = el('button', { className: 'icon-btn', 'data-action': 'close', 'aria-label': '닫기' }, '✕');
@@ -35,9 +41,12 @@ export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: 
 
   const status = el('div', { className: 'status-row' },
     on.claw ? el('span', { className: 'chip accent' }, `오늘 뽑기 ${me.remaining}`) : null,
-    on.catch ? el('span', { className: 'chip' }, `친구 잡기 ${catchLeft}판`) : null,
+    on.catch ? el('span', { className: 'chip' }, `세균 잡기 ${catchLeft}판`) : null,
     on.merge ? el('span', { className: 'chip' }, `알약 ${mergeLeft}판`) : null,
-    on.run ? el('span', { className: 'chip' }, `달리기 ${runLeft}판`) : null);
+    on.run ? el('span', { className: 'chip' }, `달리기 ${runLeft}판`) : null,
+    on.bake ? el('span', { className: 'chip' }, `빵 굽기 ${bakeLeft}판`) : null,
+    on.smash ? el('span', { className: 'chip' }, `팡팡 ${smashLeft}판`) : null,
+    on.basket ? el('span', { className: 'chip' }, `바구니 ${basketLeft}판`) : null);
 
   const drawCard = el('button', { className: 'game-tile green', 'data-action': 'draw', disabled: !canDraw },
     art('machine'),
@@ -47,15 +56,15 @@ export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: 
     if (canDraw) h.onDraw();
   });
 
-  // 친구 잡기 카드: 하늘·언덕 배경 위에 입체 새로가 구멍에서 고개를 내민다
+  // 세균 잡기 카드: 언덕 배경 위에 입체 세균이 구멍에서 고개를 내민다(3D 그림은 따로 불러와 조금 늦게 나타난다)
   const moleArt = art('mole');
-  const friend = characterUrl('#FFCF4A', 96, 'happy');
-  if (friend) {
-    moleArt.append(el('img', { className: 'tile-friend', src: friend, alt: '' }));
-  }
+  void Promise.all([import('../three3d/bake'), import('../three3d/models')]).then(([{ bakedUrl }, { germ }]) => {
+    const g = bakedUrl('home-catch-germ', 96, 96, () => germ(90, false, 'purple'));
+    if (g) moleArt.append(el('img', { className: 'tile-friend', src: g, alt: '' }));
+  }).catch(() => {});
   const catchCard = el('button', { className: 'game-tile', 'data-game': 'catch', disabled: catchLeft <= 0 },
     moleArt,
-    el('b', {}, '친구 잡기'),
+    el('b', {}, '세균 잡기'),
     el('small', {}, catchLeft > 0 ? `30초 · ${catchLeft}판 남음` : '내일 또!'));
   catchCard.addEventListener('click', () => {
     if (catchLeft > 0) h.onPlay('catch');
@@ -72,20 +81,77 @@ export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: 
   });
 
   const runArt = el('span', { className: 'art art-run' });
-  const hero = characterUrl('#FFCF4A', 96, 'happy');
+  const hero = pharmacistUrl(false);
   if (hero) runArt.append(el('img', { className: 'tile-hero', src: hero, alt: '' }));
   const runCard = el('button', { className: 'game-tile wide run', 'data-game': 'run', disabled: runLeft <= 0 },
     runArt,
     el('span', { className: 'tile-text' },
       el('b', {}, '새로 달리기'),
-      el('small', {}, '달리고 점프해 세균을 밟고 약국까지! (맛보기)'),
+      el('small', {}, '목숨 3개로 스테이지를 이어 달려요! 약봉투는 목숨 +1'),
       el('span', { className: runLeft > 0 ? 'chip accent' : 'chip' }, runLeft > 0 ? `${runLeft}판 남음` : '내일 또!')));
   runCard.addEventListener('click', () => {
     if (runLeft > 0) h.onPlay('run');
   });
 
+  // 새로빵 굽기 카드: 무쇠 틀 위에 노릇한 새로빵
+  const bakeArt = el('span', { className: 'art art-bake' });
+  // 3D 그림 엔진은 무거워서 홈 첫 화면과 따로 불러온다(카드 그림은 조금 늦게 나타난다)
+  if (on.bake) {
+    void Promise.all([import('../three3d/bake'), import('../three3d/models')]).then(([{ bakedUrl }, { saeroBread }]) => {
+      const golden = bakedUrl('saero-bread-golden', 84, 84, () => saeroBread(76, 'golden'), { tilt: 0.25 });
+      const light = bakedUrl('saero-bread-light', 84, 84, () => saeroBread(76, 'light'), { tilt: 0.25 });
+      if (golden) bakeArt.append(el('img', { src: golden, alt: '' }), el('img', { src: light, alt: '' }));
+    }).catch(() => {});
+  }
+  const bakeCard = el('button', { className: 'game-tile wide bake', 'data-game': 'bake', disabled: bakeLeft <= 0 },
+    bakeArt,
+    el('span', { className: 'tile-text' },
+      el('b', {}, '새로빵 굽기'),
+      el('small', {}, '타이밍 맞춰 뒤집고 꺼내서 손님 주문을 채워요!'),
+      el('span', { className: bakeLeft > 0 ? 'chip accent' : 'chip' }, bakeLeft > 0 ? `${bakeLeft}판 남음` : '내일 또!')));
+  bakeCard.addEventListener('click', () => {
+    if (bakeLeft > 0) h.onPlay('bake');
+  });
+
+  // 세균 팡팡 카드: 떨어지는 세균 두 마리 + ← →
+  const smashArt = el('span', { className: 'art art-smash' });
+  if (on.smash) {
+    void Promise.all([import('../three3d/bake'), import('../three3d/models')]).then(([{ bakedUrl }, { germ }]) => {
+      const g = bakedUrl('smash-germ', 64, 64, () => germ(60));
+      if (g) smashArt.append(el('img', { src: g, alt: '' }), el('img', { src: g, alt: '' }));
+    }).catch(() => {});
+  }
+  const smashCard = el('button', { className: 'game-tile wide smash', 'data-game': 'smash', disabled: smashLeft <= 0 },
+    smashArt,
+    el('span', { className: 'tile-text' },
+      el('b', {}, '세균 팡팡'),
+      el('small', {}, '떨어지는 세균을 ← →로 박자 맞춰 팡! 캡슐은 먹으면 목숨 +1'),
+      el('span', { className: smashLeft > 0 ? 'chip accent' : 'chip' }, smashLeft > 0 ? `${smashLeft}판 남음` : '내일 또!')));
+  smashCard.addEventListener('click', () => {
+    if (smashLeft > 0) h.onPlay('smash');
+  });
+
+  // 약 바구니 카드: 바구니 인 약사님 + 떨어지는 캡슐
+  const basketArt = el('span', { className: 'art art-basket' }, el('img', { className: 'b-hero', src: pharmacistBasketUrl(), alt: '' }));
+  if (on.basket) {
+    void Promise.all([import('../three3d/bake'), import('../three3d/models')]).then(([{ bakedUrl }, { vitamin }]) => {
+      const p = bakedUrl('basket-pill', 56, 56, () => vitamin(52));
+      if (p) basketArt.append(el('img', { className: 'b-pill', src: p, alt: '' }));
+    }).catch(() => {});
+  }
+  const basketCard = el('button', { className: 'game-tile wide basket', 'data-game': 'basket', disabled: basketLeft <= 0 },
+    basketArt,
+    el('span', { className: 'tile-text' },
+      el('b', {}, '약 바구니'),
+      el('small', {}, '바구니로 약을 받고 세균은 피해요! 하트는 목숨 +1'),
+      el('span', { className: basketLeft > 0 ? 'chip accent' : 'chip' }, basketLeft > 0 ? `${basketLeft}판 남음` : '내일 또!')));
+  basketCard.addEventListener('click', () => {
+    if (basketLeft > 0) h.onPlay('basket');
+  });
+
   const games = el('section', { className: 'game-grid' },
-    on.claw ? drawCard : null, on.catch ? catchCard : null, on.merge ? mergeCard : null, on.run ? runCard : null);
+    on.claw ? drawCard : null, on.catch ? catchCard : null, on.merge ? mergeCard : null, on.run ? runCard : null,
+    on.bake ? bakeCard : null, on.smash ? smashCard : null, on.basket ? basketCard : null);
 
   root.append(header, status, games, rankingCard(ranking, h.onRankings), boardsSection(me, h));
 
@@ -93,8 +159,8 @@ export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: 
   const guide = el('details', { className: 'guide', id: 'guide' },
     el('summary', {}, '이용 안내'),
     el('p', {}, `뽑기는 꽝 없이 매번 인형 하나를 받아요. 등급 확률: 일반 ${r.common}% · 희귀 ${r.rare}% · 전설 ${r.legend}%`),
-    el('p', {}, '친구 잡기·알약 합치기는 하루 정해진 판수만큼 할 수 있어요. 도중에 나가면 그 판은 무효이고 판수는 줄지 않아요.'),
-    el('p', {}, '월간 랭킹은 친구 잡기 이번 달 최고 점수로 정해요.'),
+    el('p', {}, '세균 잡기·알약 합치기는 하루 정해진 판수만큼 할 수 있어요. 도중에 나가면 그 판은 무효이고 판수는 줄지 않아요.'),
+    el('p', {}, '월간 랭킹은 세균 잡기 이번 달 최고 점수로 정해요.'),
     el('p', {}, '남은 기회는 다음 날로 넘어가지 않습니다.'),
     el('p', {}, '게임 보상의 지급 여부와 내용은 이용 중인 사이트의 정책을 따릅니다.'));
 
@@ -119,7 +185,7 @@ export function renderHome(root: HTMLElement, me: Me, h: HomeHandlers, ranking: 
 function rankingCard(ranking: Rankings | null, onOpen: () => void): HTMLElement {
   const now = new Date();
   const card = el('button', { className: 'rank-card', 'data-action': 'rankings' },
-    el('span', { className: 'rank-card-title' }, `${now.getMonth() + 1}월 친구 잡기 랭킹 · D-${daysLeftInMonth(now)}`));
+    el('span', { className: 'rank-card-title' }, `${now.getMonth() + 1}월 세균 잡기 랭킹 · D-${daysLeftInMonth(now)}`));
   if (ranking?.prizes && ranking.prizes.length > 0) {
     card.append(el('span', { className: 'prize-pill' }, ranking.prizes.join(' · ')));
   }
@@ -136,7 +202,7 @@ function rankingCard(ranking: Rankings | null, onOpen: () => void): HTMLElement 
   }
   card.append(top,
     el('span', { className: 'my-line' },
-      ranking?.me ? `내 순위 ${ranking.me.rank}위 · ${num(ranking.me.score)}점` : '내 기록 없음 · 친구 잡기로 참여해요',
+      ranking?.me ? `내 순위 ${ranking.me.rank}위 · ${num(ranking.me.score)}점` : '내 기록 없음 · 세균 잡기로 참여해요',
       el('span', { className: 'go' }, '전체 랭킹 ›')));
   card.addEventListener('click', onOpen);
   return card;

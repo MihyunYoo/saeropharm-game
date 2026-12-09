@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { matte, plastic, saero } from '../three3d/models';
+import { germ, matte, plastic, probiotic } from '../three3d/models';
 import type { FriendKind } from './catchEngine';
 
 /**
- * 친구 잡기 3D 무대: 둥근 잔디 섬에 구멍 9개, 구멍에서 3D 새로가 튀어나온다.
+ * 세균 잡기 3D 무대: 둥근 잔디 섬에 구멍 9개, 구멍에서 3D 세균(·유산균)이 튀어나온다.
  * 판정·점수는 catchScene(catchEngine)이 그대로 하고, 여기는 보이는 것과 터치(어느 구멍인지)만 맡는다.
  * WebGL을 못 쓰면 null(부르는 쪽이 2D 화면을 쓴다).
  */
@@ -53,7 +53,7 @@ export function createCatch3d(onTap: (hole: number) => void): Catch3d | null {
   camera.position.set(0, 6.4, 5.6);
   camera.lookAt(0, -0.2, 0.25);
 
-  scene.add(new THREE.HemisphereLight(0xfffaf0, 0x6f9c7f, 0.55));
+  scene.add(new THREE.HemisphereLight(0xfffaf0, 0x9ea3ab, 0.55));
   const sun = new THREE.DirectionalLight(0xffffff, 1.9);
   sun.position.set(-2.5, 7, 4);
   sun.castShadow = true;
@@ -86,23 +86,23 @@ export function createCatch3d(onTap: (hole: number) => void): Catch3d | null {
     shape.holes.push(p);
   }
   const islandGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.6, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.05, bevelSegments: 4, curveSegments: 36 });
-  const grass = matte(0x3fae66, { roughness: 0.9, envMapIntensity: 0.25 });
-  const dirt = matte(0x8a5f3b, { envMapIntensity: 0.25 });
+  const grass = matte(0x4b525c, { roughness: 0.9, envMapIntensity: 0.25 });
+  const dirt = matte(0x3a4048, { envMapIntensity: 0.25 });
   const island = new THREE.Mesh(islandGeo, [grass, dirt]);
   island.rotation.x = -Math.PI / 2;
   island.position.y = -0.6;
   island.receiveShadow = true;
   scene.add(island);
   // 섬 아래 흙 기둥(떠 있는 섬 느낌)
-  const under = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 1.6, 1.2, 40), matte(0x8a6544));
+  const under = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 1.6, 1.2, 40), matte(0x2f343b));
   under.position.y = -1.35;
   under.scale.z = 0.85;
   scene.add(under);
 
-  const rimMat = plastic(0x9a6d45, { roughness: 0.75, clearcoat: 0.1, envMapIntensity: 0.4 });
+  const rimMat = plastic(0x737b86, { roughness: 0.75, clearcoat: 0.1, envMapIntensity: 0.4 });
   // 구멍 안쪽: 위는 흙색, 아래로 갈수록 어두운 그라데이션(정점 색)
   const pitMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide });
-  const pitBottom = new THREE.MeshBasicMaterial({ color: 0x1e150e });
+  const pitBottom = new THREE.MeshBasicMaterial({ color: 0x1e1f22 });
   const hitGeo = new THREE.CylinderGeometry(0.6, 0.6, 1.6, 12);
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const hitBoxes: THREE.Mesh[] = [];
@@ -124,8 +124,8 @@ export function createCatch3d(onTap: (hole: number) => void): Catch3d | null {
     {
       const pos = pit.geometry.attributes.position;
       const cols = new Float32Array(pos.count * 3);
-      const top = new THREE.Color(0x6b4a2e);
-      const deep = new THREE.Color(0x1e140c);
+      const top = new THREE.Color(0x5a616b);
+      const deep = new THREE.Color(0x2a2c30);
       for (let i = 0; i < pos.count; i++) {
         const c = deep.clone().lerp(top, (pos.getY(i) + 0.38) / 0.76);
         cols.set([c.r, c.g, c.b], i * 3);
@@ -144,7 +144,8 @@ export function createCatch3d(onTap: (hole: number) => void): Catch3d | null {
     hitBoxes.push(hit);
 
     const make = (kind: FriendKind) => {
-      const g = saero(kind === 'sleepy' ? 0xc3cdca : 0xffcf4a, 0.72, kind === 'special' ? 'gold' : kind === 'sleepy' ? 'sleepy' : 'happy');
+      // 보통 = 세균(구멍마다 초록·보라), 특별 = 황금 세균, 졸린 = 유산균(착한 균, 잡으면 감점)
+      const g = kind === 'sleepy' ? probiotic(0.86) : germ(0.92, false, kind === 'special' ? 'gold' : h % 3 === 1 ? 'purple' : 'green');
       g.traverse((o) => { o.castShadow = true; });
       g.position.set(x, DOWN_Y, z);
       g.rotation.x = -0.35; // 얼굴이 위쪽 카메라를 보게
@@ -152,7 +153,7 @@ export function createCatch3d(onTap: (hole: number) => void): Catch3d | null {
       scene.add(g);
       return g;
     };
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe27a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd0dc, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     glow.scale.set(1.6, 1.6, 1);
     glow.visible = false;
     scene.add(glow);
@@ -160,14 +161,14 @@ export function createCatch3d(onTap: (hole: number) => void): Catch3d | null {
   }
 
   // 장식: 덤불·꽃·돌(섬 가장자리)
-  const bush = plastic(0x2f9a5c, { roughness: 0.6, clearcoat: 0.2, envMapIntensity: 0.4 });
+  const bush = plastic(0x666d77, { roughness: 0.6, clearcoat: 0.2, envMapIntensity: 0.4 });
   for (const [x, z, s] of [[-2.0, -1.95, 0.42], [-1.6, -2.05, 0.3], [2.0, -1.9, 0.38], [2.05, 1.2, 0.3], [-2.05, 0.6, 0.26]]) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(s, 24, 16), bush);
     b.position.set(x, s * 0.55, z);
     b.castShadow = true;
     scene.add(b);
   }
-  const petals = [0xff9aa8, 0xffffff, 0xffcf4a];
+  const petals = [0xe8003d, 0xffffff, 0xffb3c4];
   [[-0.65, -1.95], [0.7, -1.95], [1.95, -0.6], [-1.95, -0.65], [0.65, 1.95], [-0.7, 1.9], [1.9, 0.62]].forEach(([x, z], i) => {
     const f = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), plastic(petals[i % 3]));
     f.position.set(x, 0.07, z);
@@ -178,7 +179,7 @@ export function createCatch3d(onTap: (hole: number) => void): Catch3d | null {
   const sparkGeo = new THREE.OctahedronGeometry(0.06);
   const sparks: { m: THREE.Mesh; v: THREE.Vector3; life: number }[] = [];
   const burst = (x: number, z: number, kind: FriendKind) => {
-    const colors = kind === 'special' ? [0xffcf4a, 0xffffff, 0xf2b705] : kind === 'sleepy' ? [0xc9d4e6, 0xffffff] : [0xffcf4a, 0xffffff, 0xf07a3a, 0x6fcfb4];
+    const colors = kind === 'special' ? [0xffcf4a, 0xffffff, 0xf2b705] : kind === 'sleepy' ? [0xffb3c7, 0xffffff] : [0x86d46f, 0xffffff, 0xe8003d, 0xb48ce6];
     const n = kind === 'special' ? 18 : 10;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -202,13 +203,47 @@ export function createCatch3d(onTap: (hole: number) => void): Catch3d | null {
   window.addEventListener('resize', resize);
 
   const ray = new THREE.Raycaster();
+  /** 3D 점을 캔버스 위 화면 좌표(px)로 */
+  const toScreen = (x: number, y: number, z: number, r: DOMRect) => {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    return { x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height };
+  };
+  /** 점 p에서 선분 ab까지 거리 */
+  const segDist = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+  };
+  /**
+   * 누른 곳에서 가장 가까운 '올라와 있는' 친구를 고른다(손가락 크기만큼 넉넉히).
+   * 앞줄의 빈 구멍이 뒷줄 친구를 가리지 않게, 친구가 있는 구멍만 후보로 본다.
+   */
+  const pick = (e: PointerEvent): number => {
+    const r = renderer.domElement.getBoundingClientRect();
+    const tap = { x: e.clientX - r.left, y: e.clientY - r.top };
+    const o = toScreen(0, 0, 0, r);
+    const g = toScreen(GAP, 0, 0, r);
+    const reach = Math.max(28, Math.hypot(g.x - o.x, g.y - o.y) * 0.55);
+    let best = -1;
+    let bestD = Infinity;
+    slots.forEach((s, h) => {
+      if (!s.kind) return;
+      const foot = toScreen(holeX(h), 0.05, holeZ(h), r);
+      const head = toScreen(holeX(h), UP_Y + 0.62, holeZ(h), r);
+      const d = segDist(tap, foot, head);
+      if (d < reach && d < bestD) { best = h; bestD = d; }
+    });
+    if (best >= 0) return best;
+    // 친구가 없는 곳: 기존처럼 구멍을 골라 넘긴다(빈 구멍이면 게임 쪽에서 무시)
+    ray.setFromCamera(new THREE.Vector2((tap.x / r.width) * 2 - 1, -(tap.y / r.height) * 2 + 1), camera);
+    const hitObj = ray.intersectObjects(hitBoxes)[0];
+    return hitObj ? (hitObj.object.userData.hole as number) : -1;
+  };
   const onDown = (e: PointerEvent) => {
     e.preventDefault();
-    const r = renderer.domElement.getBoundingClientRect();
-    const p = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(p, camera);
-    const hitObj = ray.intersectObjects(hitBoxes)[0];
-    if (hitObj) onTap(hitObj.object.userData.hole as number);
+    const h = pick(e);
+    if (h >= 0) onTap(h);
   };
   renderer.domElement.addEventListener('pointerdown', onDown);
 

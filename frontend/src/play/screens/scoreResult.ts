@@ -9,7 +9,7 @@ export interface ScoreResultHandlers {
   onHome: () => void;
 }
 
-const TITLE: Record<string, string> = { catch: '친구 잡기', merge: '알약 합치기', run: '새로 달리기' };
+const TITLE: Record<string, string> = { catch: '세균 잡기', merge: '알약 합치기', run: '새로 달리기', bake: '새로빵 굽기', smash: '세균 팡팡', basket: '약 바구니' };
 
 /**
  * 점수형 게임 결과(기획안 SB-07). 큰 점수, 이번 달·이번 주 순위 배지, 받은 보상, 오늘의 상품, 다음 행동.
@@ -40,7 +40,7 @@ export function renderScoreResult(root: HTMLElement, r: GameFinish, h: ScoreResu
   if (r.specialChanceGranted) {
     body.append(el('div', { className: 'reward-box' },
       el('span', { className: 'gold-friend', 'aria-hidden': 'true' }),
-      el('span', {}, el('b', {}, '황금 친구를 잡았어요!'), el('br'), `뽑기 기회 +1 (남은 뽑기 ${r.remainingDraws})`)));
+      el('span', {}, el('b', {}, '황금 세균를 잡았어요!'), el('br'), `뽑기 기회 +1 (남은 뽑기 ${r.remainingDraws})`)));
   }
   if (r.adCard) {
     const card = r.adCard;

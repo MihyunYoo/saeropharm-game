@@ -36,13 +36,19 @@ public class ConsoleSettingsController {
         LABELS.put("pacing.newCellProbStart", "새 칸 확률: 시작 (0~1)");
         LABELS.put("pacing.newCellProbEnd", "새 칸 확률: 판이 거의 찼을 때 (0~1)");
         LABELS.put("chance.special", "특별한 친구를 잡으면 주는 뽑기 기회 (하루 첫 번째만)");
-        LABELS.put("game.catch.dailyPlays", "친구 잡기 하루 판수");
+        LABELS.put("game.catch.dailyPlays", "세균 잡기 하루 판수");
         LABELS.put("game.merge.dailyPlays", "알약 합치기 하루 판수");
         LABELS.put("game.run.dailyPlays", "새로 달리기 하루 판수");
+        LABELS.put("game.bake.dailyPlays", "새로빵 굽기 하루 판수");
+        LABELS.put("game.smash.dailyPlays", "세균 팡팡 하루 판수");
+        LABELS.put("game.basket.dailyPlays", "약 바구니 하루 판수");
         LABELS.put("game.claw.enabled", "게임 적용: 새로팜 뽑기");
-        LABELS.put("game.catch.enabled", "게임 적용: 친구 잡기");
+        LABELS.put("game.catch.enabled", "게임 적용: 세균 잡기");
         LABELS.put("game.merge.enabled", "게임 적용: 알약 합치기");
-        LABELS.put("game.run.enabled", "게임 적용: 새로 달리기 (맛보기)");
+        LABELS.put("game.run.enabled", "게임 적용: 새로 달리기");
+        LABELS.put("game.bake.enabled", "게임 적용: 새로빵 굽기");
+        LABELS.put("game.smash.enabled", "게임 적용: 세균 팡팡");
+        LABELS.put("game.basket.enabled", "게임 적용: 약 바구니");
         LABELS.put("game.claw.view3d", "뽑기 화면: 3D 인형뽑기 (켜짐 = 3D · 꺼짐 = 2D)");
     }
 

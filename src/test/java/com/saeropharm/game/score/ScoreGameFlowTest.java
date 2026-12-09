@@ -242,9 +242,9 @@ class ScoreGameFlowTest {
 
         settings.update(TestSites.SITE, "game.run.enabled", "true", "test");
         long id = start("run").get("playId").asLong();
-        clock.advance(Duration.ofSeconds(35));
-        int score = ScoreRules.runScore(15, 4, 33_000, true);
-        finish("run", id, "{\"score\":" + score + ",\"coins\":15,\"stomps\":4,\"timeMs\":33000,\"cleared\":true}")
+        clock.advance(Duration.ofSeconds(80));
+        int score = ScoreRules.runScore(35, 4, 2);
+        finish("run", id, "{\"score\":" + score + ",\"coins\":35,\"stomps\":4,\"timeMs\":76000,\"clears\":2,\"timers\":1,\"pouches\":1}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.valid").value(true))
                 .andExpect(jsonPath("$.score").value(score));
@@ -260,5 +260,56 @@ class ScoreGameFlowTest {
         settings.update(TestSites.SITE, "game.claw.enabled", "false", "test");
         mvc.perform(post("/api/play/draw/offer").header("Authorization", "Bearer " + play))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("GAME_DISABLED"));
+    }
+
+    @Test
+    void bake_isDisabledByDefault_andScoresWhenEnabled() throws Exception {
+        mvc.perform(post("/api/play/games/bake/start").header("Authorization", "Bearer " + play))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("GAME_DISABLED"));
+
+        settings.update(TestSites.SITE, "game.bake.enabled", "true", "test");
+        var started = start("bake");
+        org.assertj.core.api.Assertions.assertThat(started.get("durationMs").asInt()).isEqualTo(ScoreRules.BAKE_START_MS);
+        long id = started.get("playId").asLong();
+        clock.advance(Duration.ofSeconds(126));
+        int score = ScoreRules.bakeScore(8, 5, 1, 3);
+        finish("bake", id, "{\"score\":" + score + ",\"perfect\":8,\"good\":5,\"burnt\":1,\"orders\":3,\"raw\":1,\"clocks\":1}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true))
+                .andExpect(jsonPath("$.score").value(score));
+        mvc.perform(get("/api/play/rankings?metric=BAKE&period=WEEK").header("Authorization", "Bearer " + play))
+                .andExpect(jsonPath("$.me.score").value(score));
+    }
+
+    @Test
+    void smash_isDisabledByDefault_andScoresWhenEnabled() throws Exception {
+        mvc.perform(post("/api/play/games/smash/start").header("Authorization", "Bearer " + play))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("GAME_DISABLED"));
+        settings.update(TestSites.SITE, "game.smash.enabled", "true", "test");
+        long id = start("smash").get("playId").asLong();
+        clock.advance(Duration.ofSeconds(45));
+        int score = ScoreRules.smashScore(30, 12, 3, 5);
+        finish("smash", id, "{\"score\":" + score + ",\"perfect\":30,\"good\":12,\"gold\":3,\"vitamins\":5}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true))
+                .andExpect(jsonPath("$.score").value(score));
+        mvc.perform(get("/api/play/rankings?metric=SMASH&period=WEEK").header("Authorization", "Bearer " + play))
+                .andExpect(jsonPath("$.me.score").value(score));
+    }
+
+    @Test
+    void basket_isDisabledByDefault_andScoresWhenEnabled() throws Exception {
+        mvc.perform(post("/api/play/games/basket/start").header("Authorization", "Bearer " + play))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("GAME_DISABLED"));
+        settings.update(TestSites.SITE, "game.basket.enabled", "true", "test");
+        long id = start("basket").get("playId").asLong();
+        clock.advance(Duration.ofSeconds(50));
+        int score = ScoreRules.basketScore(40, 5);
+        finish("basket", id, "{\"score\":" + score + ",\"pills\":40,\"golds\":5,\"hearts\":2}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true))
+                .andExpect(jsonPath("$.score").value(score));
+        mvc.perform(get("/api/play/rankings?metric=BASKET&period=WEEK").header("Authorization", "Bearer " + play))
+                .andExpect(jsonPath("$.me.score").value(score));
     }
 }

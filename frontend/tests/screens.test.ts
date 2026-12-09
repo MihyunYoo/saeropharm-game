@@ -89,6 +89,19 @@ describe('홈 화면', () => {
     expect(root.querySelector('[data-game="run"]')?.textContent).toContain('2판 남음');
   });
 
+  it('새로빵 굽기는 사이트에서 켰을 때만 나오고, 누르면 bake로 시작한다', () => {
+    const onPlay = vi.fn();
+    const off = { ...me(1), games: { catch: { playsLeft: 3, dailyPlays: 3 }, bake: { playsLeft: 3, dailyPlays: 3 } } };
+    renderHome(mount(), off, { onDraw: vi.fn(), onPlay, onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
+    expect(root.querySelector('[data-game="bake"]')).toBeNull();
+    const on = { ...me(1), games: { bake: { enabled: true, playsLeft: 4, dailyPlays: 5 } } };
+    renderHome(mount(), on, { onDraw: vi.fn(), onPlay, onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });
+    const card = root.querySelector('[data-game="bake"]') as HTMLButtonElement;
+    expect(card.textContent).toContain('4판 남음');
+    card.click();
+    expect(onPlay).toHaveBeenCalledWith('bake');
+  });
+
   it('사용자 문자열은 HTML로 해석하지 않는다', () => {
     const evil = { ...me(1), displayName: '<img src=x onerror=alert(1)>' };
     renderHome(mount(), evil, { onDraw: vi.fn(), onPlay: vi.fn(), onOpenBoard: vi.fn(), onRankings: vi.fn(), onClose: vi.fn() });

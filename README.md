@@ -81,6 +81,15 @@ curl -X POST https://<게임 도메인>/v1/launch \
 | `GAME_JWT_SECRET` | 토큰 서명 키(32바이트 이상, 소스에 넣지 않음) |
 | `GAME_PUBLIC_BASE_URL` | 게임 공개 주소(이미지 URL 생성에 사용) |
 | `GAME_MEDIA_DIR` | 업로드 이미지 저장 폴더 |
+| `GAME_ADMIN_USERNAME`, `GAME_ADMIN_PASSWORD` | 첫 관리자(전체 관리자). 그 아이디가 없을 때만 한 번 만들고, 있으면 바꾸지 않습니다. 비밀번호는 12자 이상이며, 만든 뒤에는 지웁니다. 둘 중 하나만 넣거나 규칙에 맞지 않으면 서버가 켜지지 않습니다. |
+| `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES` | (선택) 믿을 수 있는 프록시 IP 정규식. 기본값은 사설망·루프백 IP입니다. 로드밸런서가 공인 IP일 때만 넣습니다. |
+
+### 로드밸런서·Nginx 뒤에서
+
+- 서버는 바로 앞 접속이 믿을 수 있는 프록시일 때만 `X-Forwarded-For`(방문자 IP)와 `X-Forwarded-Proto`(https)를 받아들입니다. 사이트 API의 IP 허용 목록은 이 방문자 IP로 확인합니다.
+- 프록시는 `X-Forwarded-For`의 맨 뒤에 실제 접속 IP를 붙여야 합니다. Nginx에서는 `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`와 `proxy_set_header X-Forwarded-Proto $scheme;`를 씁니다. AWS ALB는 기본으로 붙입니다.
+- 게임 서버 포트(8080)는 로드밸런서에서만 들어오게 막습니다. 같은 사설망의 다른 기기가 바로 들어오면 헤더를 꾸며 보낼 수 있습니다.
+- 운영에서는 `local`·`share` 프로필을 켜지 않습니다(시연 페이지·시험용 계정이 올라갑니다).
 
 ```bash
 docker build -t saeropharm-game .
